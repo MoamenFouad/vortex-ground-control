@@ -2,20 +2,20 @@
 
 Modular ground control GUI for an ROV: Xbox controller, up to 8 camera views, onboard tools, settings, and a PyMAVLink link to PX4.
 
-![Pilot page](docs/pilot.png)
+![GUI connected to PX4 SITL](docs/px4_sitl.png)
 
-*Screenshot: simulated controller and the included MAVLink stand-in, not PX4 SITL.*
+*Real PX4 SITL v1.16.0 and 8 H.264 test streams. The controller is simulated.*
 
 ## Status
 
 | Ticket item | State | Checked with |
 |---|---|---|
-| Xbox controller manual control | Code done, **real controller not tested yet** | simulated controller |
+| Xbox controller manual control | Code done, **real controller not tested yet** | simulated controller, flying PX4 SITL |
 | Up to 8 camera streams | Done, **physical cameras not tested yet** | 8 H.264 network streams (640x360, 25 fps) shown at about 25 fps each; one stopped and restarted without touching the others. Also 8 generated 720p sources at 22 to 28 fps |
 | Settings page | Done | save, reload, broken file, press to bind |
-| PyMAVLink with PX4 SITL | Code done, **not run against PX4 SITL yet** | MAVLink stand-in; mode numbers, MANUAL_CONTROL scaling and the arming rule compared with the PX4 v1.16.0 source |
-| Real-time telemetry | Done against the stand-in | same |
-| Responsive under load | Done | telemetry + 8 streams, longest GUI pause under 100 ms on 2 CPU cores |
+| PyMAVLink with PX4 SITL | Done | real PX4 SITL v1.16.0, see [the report](docs/px4_check_report.md) |
+| Real-time telemetry | Done | real PX4 SITL, 295 messages/s |
+| Responsive under load | Done | flying PX4 SITL + 8 network streams: longest GUI pause 76 ms on 2 CPU cores |
 | Clean, modular code | Done | one package per part, interfaces between them |
 | Setup and usage docs | Done | this file |
 
@@ -45,7 +45,7 @@ Without PX4, for a quick look: run `vortexfakevehicle` in a second terminal. It 
 ```bash
 git clone --recursive https://github.com/PX4/PX4-Autopilot.git
 cd PX4-Autopilot
-make px4_sitl gz_x500
+make px4_sitl gz_x500        # or, without Gazebo: make px4_sitl sihsim_quadx
 ```
 
 Close QGroundControl first, it uses the same port (UDP 14550). Then, in another terminal, run the automatic check:
@@ -117,7 +117,8 @@ tests/
 
 ## Not done yet
 
-- Run against PX4 SITL, with a real Xbox controller, and with real cameras (see Status).
+- Test with a real Xbox controller and physical cameras (see Status).
+- Test on an underwater vehicle. The SITL runs used a quadcopter.
 - Depth is `LOCAL_POSITION_NED.z`. On the real ROV it should come from the pressure sensor.
 - **Question for the control squad:** surge, sway, heave and yaw go out as x, y, z, r, the MAVLink standard. PX4's own underwater module (v1.16) reads them as pitch, roll, forward thrust and yaw, so the team's vehicle may need another mapping.
 - No video recording.
