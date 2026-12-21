@@ -75,16 +75,24 @@ class FakeVehicle:
             self.manual = (m.x, m.y, m.z, m.r)
             self.manualCount += 1
         elif m.get_type() == "COMMAND_LONG":
+            result = M.MAV_RESULT_ACCEPTED
             if m.command == M.MAV_CMD_COMPONENT_ARM_DISARM:
-                self.armed = m.param1 == 1
+                # Same rule as PX4 v1.16 Commander.cpp: these modes need low throttle to arm.
+                if m.param1 == 1 and self.mode in ("MANUAL", "STABILIZED", "ACRO") and self.manual[2] >= 100:
+                    result = M.MAV_RESULT_TEMPORARILY_REJECTED
+                    link.mav.statustext_send(M.MAV_SEVERITY_CRITICAL, b"Arming denied: high throttle")
+                else:
+                    self.armed = m.param1 == 1
             elif m.command == M.MAV_CMD_DO_SET_MODE:
                 self.mode = Px4Modes.decode(int(m.param2) << 16 | int(m.param3) << 24)
+                if self.mode == "LAND":
+                    self.armed = False
             elif m.command == M.MAV_CMD_DO_SET_ACTUATOR:
                 for i in range(1, 7):
                     value = getattr(m, f"param{i}")
                     if not math.isnan(value):
                         self.actuators[i] = value
-            link.mav.command_ack_send(m.command, M.MAV_RESULT_ACCEPTED)
+            link.mav.command_ack_send(m.command, result)
 
 
 def main():

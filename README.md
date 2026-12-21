@@ -11,15 +11,15 @@ Modular ground control GUI for an ROV: Xbox controller, up to 8 camera views, on
 | Ticket item | State | Checked with |
 |---|---|---|
 | Xbox controller manual control | Code done, **real controller not tested yet** | simulated controller |
-| Up to 8 camera streams | Done with generated 720p streams, **real cameras not tested yet** | 8 views at about 27 fps each |
+| Up to 8 camera streams | Done, **physical cameras not tested yet** | 8 H.264 network streams (640x360, 25 fps) shown at about 25 fps each; one stopped and restarted without touching the others. Also 8 generated 720p sources at 22 to 28 fps |
 | Settings page | Done | save, reload, broken file, press to bind |
-| PyMAVLink with PX4 SITL | Code done, **not run against PX4 SITL yet** | MAVLink stand-in; mode numbers and MANUAL_CONTROL scaling compared with the PX4 v1.16.0 source |
+| PyMAVLink with PX4 SITL | Code done, **not run against PX4 SITL yet** | MAVLink stand-in; mode numbers, MANUAL_CONTROL scaling and the arming rule compared with the PX4 v1.16.0 source |
 | Real-time telemetry | Done against the stand-in | same |
-| Responsive under load | Done | telemetry + 8 streams, longest GUI pause 74 ms on 2 CPU cores |
+| Responsive under load | Done | telemetry + 8 streams, longest GUI pause under 100 ms on 2 CPU cores |
 | Clean, modular code | Done | one package per part, interfaces between them |
 | Setup and usage docs | Done | this file |
 
-31 automatic tests pass (`pytest`).
+34 automatic tests pass (`pytest`). The network video test needs ffmpeg.
 
 ## Setup
 
@@ -48,17 +48,17 @@ cd PX4-Autopilot
 make px4_sitl gz_x500
 ```
 
-Then in the PX4 console:
+Close QGroundControl first, it uses the same port (UDP 14550). Then, in another terminal, run the automatic check:
 
+```bash
+vortexsimcheck --simulator
 ```
-param set COM_RC_IN_MODE 1        # take manual control from MAVLink only
-```
 
-PX4 SITL sends to UDP 14550, which is the default address in Settings. Close QGroundControl first, it uses the same port. The GUI can be started before or after the simulator.
+It connects, reads the firmware version, changes mode, arms, climbs, pitches, turns, lands, and writes `px4_check_report.md` with PASS or FAIL for each step. Only use it on a simulator. It uses the same link code as the GUI.
 
-PX4 checks to do: connect, telemetry moves, Manual/Stabilized buttons light up, arm, sticks move the vehicle, unplug the controller (bars go to 0), stop and restart SITL (GUI reconnects by itself).
+After that, start `vortexstation` and fly with the controller. On a multicopter choose **Altitude** mode before arming: there a centred stick means "hold height", in Manual it means half throttle. The GUI can be started before or after the simulator.
 
-On a multicopter the heave centre means half throttle, so arm with care even in simulation.
+If PX4 ignores the sticks, check that `COM_RC_IN_MODE` is 1 (PX4 SITL sets this by default).
 
 ### Tools
 
@@ -112,12 +112,14 @@ tests/
 - **Mode buttons light up only when the vehicle confirms** in its heartbeat, not when clicked.
 - **Safety:** controller unplugged means neutral is sent. While binding a button, no action is sent. Old commands are never replayed after a reconnect.
 - **MANUAL_CONTROL.z:** PX4 reads 0 to 1000, so 500 is "no vertical thrust". x, y, r are -1000 to 1000.
+- **Arming:** PX4 denies arming in Manual and Stabilized unless throttle is low, and a centred ROV stick is not low. The link holds z at 0 for 0.3 s, sends arm, and goes back to the sticks as soon as PX4 answers.
 - **Polling, not joystick events:** those events crash in pygame 2.6 on macOS.
 
 ## Not done yet
 
 - Run against PX4 SITL, with a real Xbox controller, and with real cameras (see Status).
 - Depth is `LOCAL_POSITION_NED.z`. On the real ROV it should come from the pressure sensor.
+- **Question for the control squad:** surge, sway, heave and yaw go out as x, y, z, r, the MAVLink standard. PX4's own underwater module (v1.16) reads them as pitch, roll, forward thrust and yaw, so the team's vehicle may need another mapping.
 - No video recording.
 
 ## References

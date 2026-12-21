@@ -20,6 +20,8 @@ M = mavutil.mavlink
 HEARTBEAT_TIMEOUT = 3.0
 MANUAL_PERIOD = 1 / 30
 TELEMETRY_PERIOD = 1 / 20
+ARM_LOW_TIME = 0.3      # seconds of low z before the arm command
+ARM_TIMEOUT = 1.5
 STREAMS = {M.MAVLINK_MSG_ID_ATTITUDE: 20, M.MAVLINK_MSG_ID_LOCAL_POSITION_NED: 10,
            M.MAVLINK_MSG_ID_VFR_HUD: 5, M.MAVLINK_MSG_ID_SYS_STATUS: 2}
 
@@ -41,6 +43,8 @@ class PymavlinkVehicle(VehicleInterface):
         self._link = None
         self._target = None
         self._lastHeartbeat = 0.0
+        self._armStart = None      # time the arming sequence began, None = not arming
+        self._armSent = False
 
     # ---- called from the GUI thread ----
     def setTelemetryCallback(self, callback):
@@ -63,7 +67,7 @@ class PymavlinkVehicle(VehicleInterface):
         self._manual = (clamp(surge), clamp(sway), clamp(heave), clamp(yaw))
 
     def setArmed(self, armed):
-        self._command(M.MAV_CMD_COMPONENT_ARM_DISARM, float(armed))
+        self._command(M.MAV_CMD_COMPONENT_ARM_DISARM, float(armed))   # arming is delayed, see _updateArming
 
     def setMode(self, mode):
         main, sub = Px4Modes.MODES[mode]
@@ -117,6 +121,7 @@ class PymavlinkVehicle(VehicleInterface):
                 if now >= nextHeartbeat:
                     self._link.mav.heartbeat_send(M.MAV_TYPE_GCS, M.MAV_AUTOPILOT_INVALID, 0, 0, 0)
                     nextHeartbeat = now + 1
+                self._updateArming(now)
                 if now >= nextManual:
                     self._sendManual()
                     nextManual = now + MANUAL_PERIOD
@@ -126,7 +131,7 @@ class PymavlinkVehicle(VehicleInterface):
                 nextTelemetry = now + TELEMETRY_PERIOD
 
     def _sendManual(self):
-        surge, sway, heave, yaw = self._manual
+        surge, sway, heave, yaw = self._manual if self._armStart is None else (0, 0, -1, 0)
         # x, y, r are -1000..1000. z is 0..1000 with 500 as "no vertical thrust".
         self._link.mav.manual_control_send(self._target[0], int(surge * 1000), int(sway * 1000),
                                            int(500 + heave * 500), int(yaw * 1000), 0)
@@ -134,9 +139,25 @@ class PymavlinkVehicle(VehicleInterface):
     def _sendCommands(self):
         while not self._commands.empty():
             command, params = self._commands.get()
+            if command == M.MAV_CMD_COMPONENT_ARM_DISARM:
+                self._armStart, self._armSent = (time.monotonic() if params[0] else None), False
+                if params[0]:
+                    continue
             self._link.mav.command_long_send(*self._target, command, 0, *params)
 
+    def _updateArming(self, now):
+        """PX4 denies arming in Manual and Stabilized unless throttle is low (z under 100), and a
+        centred ROV stick is z = 500. So hold z at 0, send arm, and return to the sticks on the answer."""
+        if self._armStart is None:
+            return
+        if self._telemetry.armed or now - self._armStart > ARM_TIMEOUT:
+            self._armStart = None
+        elif not self._armSent and now - self._armStart >= ARM_LOW_TIME:
+            self._armSent = True
+            self._link.mav.command_long_send(*self._target, M.MAV_CMD_COMPONENT_ARM_DISARM, 0, 1, 0, 0, 0, 0, 0, 0)
+
     def _setDisconnected(self):
+        self._armStart = None
         self._telemetry = Telemetry()
         self._target = None
         while not self._commands.empty():   # never replay an old command after a reconnect
@@ -160,6 +181,9 @@ class PymavlinkVehicle(VehicleInterface):
             self._telemetry = replace(self._telemetry, voltage=volts, battery=m.battery_remaining)
         elif kind == "STATUSTEXT":
             self._onMessage(m.text)
+        elif kind == "AUTOPILOT_VERSION":
+            v = m.flight_sw_version
+            self._onMessage(f"Firmware version {v >> 24}.{v >> 16 & 255}.{v >> 8 & 255}")
         elif kind == "COMMAND_ACK":
             self._handleAck(m)
 
@@ -178,12 +202,16 @@ class PymavlinkVehicle(VehicleInterface):
             if m.autopilot != M.MAV_AUTOPILOT_PX4:
                 self._onMessage("Warning: this autopilot is not PX4, mode names may be wrong")
             self._onMessage(f"Connected to vehicle {source[0]}")
+            self._link.mav.command_long_send(*source, M.MAV_CMD_REQUEST_MESSAGE, 0,
+                                             M.MAVLINK_MSG_ID_AUTOPILOT_VERSION, 0, 0, 0, 0, 0, 0)
             for message_id, hz in STREAMS.items():
                 self._link.mav.command_long_send(*source, M.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
                                                  message_id, 1e6 / hz, 0, 0, 0, 0, 0)
 
     def _handleAck(self, m):
-        if m.command == M.MAV_CMD_SET_MESSAGE_INTERVAL and m.result == M.MAV_RESULT_ACCEPTED:
+        if m.command == M.MAV_CMD_COMPONENT_ARM_DISARM:
+            self._armStart = None        # answered: back to the sticks at once
+        if m.command in (M.MAV_CMD_SET_MESSAGE_INTERVAL, M.MAV_CMD_REQUEST_MESSAGE) and m.result == M.MAV_RESULT_ACCEPTED:
             return
         command = M.enums["MAV_CMD"].get(m.command)
         result = M.enums["MAV_RESULT"].get(m.result)
