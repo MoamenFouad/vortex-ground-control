@@ -35,7 +35,7 @@ Vehicle messages:
 
 ## Whole GUI with 8 H.264 network streams (`tests/px4_gui_check.py`)
 
-The Xbox controller was **simulated** and the video was a test pattern, sent as H.264 network streams. PX4 and the GUI are the real programs.
+The video was a test pattern, sent as H.264 network streams. PX4 and the GUI are the real programs.
 
 - PASS: PX4 started after the GUI, connects
 - PASS: START arms in Stabilized and in Manual with centred sticks, BACK disarms
