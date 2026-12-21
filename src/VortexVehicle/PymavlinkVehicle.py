@@ -22,6 +22,7 @@ MANUAL_PERIOD = 1 / 30
 TELEMETRY_PERIOD = 1 / 20
 ARM_LOW_TIME = 0.3      # seconds of low z before the arm command
 ARM_TIMEOUT = 1.5
+ROV_FIRMWARE = (1, 18)     # first PX4 release with surge, sway and heave on the sticks
 STREAMS = {M.MAVLINK_MSG_ID_ATTITUDE: 20, M.MAVLINK_MSG_ID_LOCAL_POSITION_NED: 10,
            M.MAVLINK_MSG_ID_VFR_HUD: 5, M.MAVLINK_MSG_ID_SYS_STATUS: 2}
 
@@ -45,6 +46,7 @@ class PymavlinkVehicle(VehicleInterface):
         self._lastHeartbeat = 0.0
         self._armStart = None      # time the arming sequence began, None = not arming
         self._armSent = False
+        self._isRov = False
 
     # ---- called from the GUI thread ----
     def setTelemetryCallback(self, callback):
@@ -184,6 +186,8 @@ class PymavlinkVehicle(VehicleInterface):
         elif kind == "AUTOPILOT_VERSION":
             v = m.flight_sw_version
             self._onMessage(f"Firmware version {v >> 24}.{v >> 16 & 255}.{v >> 8 & 255}")
+            if self._isRov and (v >> 24, v >> 16 & 255) < ROV_FIRMWARE:
+                self._onMessage("Warning: PX4 before 1.18 cannot drive an ROV with these sticks. See docs/ROV_TESTING.md")
         elif kind == "COMMAND_ACK":
             self._handleAck(m)
 
@@ -199,6 +203,7 @@ class PymavlinkVehicle(VehicleInterface):
         self._telemetry = replace(self._telemetry, connected=True, mode=Px4Modes.decode(m.custom_mode),
                                   armed=bool(m.base_mode & M.MAV_MODE_FLAG_SAFETY_ARMED))
         if isNew:
+            self._isRov = m.type == M.MAV_TYPE_SUBMARINE and m.autopilot == M.MAV_AUTOPILOT_PX4
             if m.autopilot != M.MAV_AUTOPILOT_PX4:
                 self._onMessage("Warning: this autopilot is not PX4, mode names may be wrong")
             self._onMessage(f"Connected to vehicle {source[0]}")
