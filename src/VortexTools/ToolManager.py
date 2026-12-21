@@ -1,0 +1,21 @@
+"""Onboard tools (gripper, lights...). Each one drives a PX4 actuator output."""
+
+
+class ToolManager:
+    def __init__(self, tools, vehicle):
+        self.tools = tools
+        self._vehicle = vehicle
+        self.values = [tool["off"] for tool in tools]
+
+    def set(self, index, value):
+        tool = self.tools[index]
+        self.values[index] = value
+        self._vehicle.setActuator(tool["output"], value)
+
+    def toggle(self, index):
+        if index >= len(self.tools):
+            return
+        tool = self.tools[index]
+        middle = (tool["on"] + tool["off"]) / 2
+        isOn = (self.values[index] - middle) * (tool["on"] - tool["off"]) > 0
+        self.set(index, tool["off"] if isOn else tool["on"])
