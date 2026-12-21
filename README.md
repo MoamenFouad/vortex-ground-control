@@ -10,7 +10,7 @@ Modular ground control GUI for an ROV: Xbox controller, up to 8 camera views, on
 
 | Ticket item | State | Checked with |
 |---|---|---|
-| Xbox controller manual control | Code done, **real controller not tested yet** | simulated controller, flying PX4 SITL |
+| Xbox controller manual control | Done | tried by hand with a real Xbox controller (22 Dec 2026, by Moamen). The automatic PX4 SITL flights used a simulated controller |
 | Up to 8 camera streams | Done, **physical cameras not tested yet** | 8 H.264 network streams (640x360, 25 fps) shown at about 25 fps each; one stopped and restarted without touching the others. Also 8 generated 720p sources at 22 to 28 fps |
 | Settings page | Done | save, reload, broken file, press to bind |
 | PyMAVLink with PX4 SITL | Done | real PX4 SITL v1.16.0, see [the report](docs/px4_check_report.md) |
@@ -117,7 +117,7 @@ tests/
 
 ## Not done yet
 
-- Test with a real Xbox controller and physical cameras (see Status).
+- Test with physical cameras (see Status).
 - Test on an underwater vehicle. The SITL runs used a quadcopter.
 - Depth is `LOCAL_POSITION_NED.z`. On the real ROV it should come from the pressure sensor.
 - **Question for the control squad:** surge, sway, heave and yaw go out as x, y, z, r, the MAVLink standard. PX4's own underwater module (v1.16) reads them as pitch, roll, forward thrust and yaw, so the team's vehicle may need another mapping.
