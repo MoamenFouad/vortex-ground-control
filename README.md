@@ -136,7 +136,7 @@ The layouts are Qt Designer files in `src/VortexStation/ui/`. The Python page wi
 - Test with physical cameras (see Status).
 - Test on an underwater vehicle. The SITL runs used a quadcopter.
 - Depth is `LOCAL_POSITION_NED.z`. On the real ROV it should come from the pressure sensor.
-- **Question for the control squad:** surge, sway, heave and yaw go out as x, y, z, r, the MAVLink standard. PX4's own underwater module (v1.16) reads them as pitch, roll, forward thrust and yaw, so the team's vehicle may need another mapping.
+- ROV use needs PX4 1.18 or newer. See [ROV testing](docs/ROV_TESTING.md).
 - No video recording.
 
 ## References
