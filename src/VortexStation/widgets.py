@@ -66,8 +66,8 @@ class CameraView(QWidget):
 
 class AttitudeView(QWidget):
     """Artificial horizon with heading."""
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.roll = self.pitch = self.heading = 0.0
         self.setFixedHeight(170)
 
@@ -109,8 +109,8 @@ class AttitudeView(QWidget):
 
 class MotionView(QWidget):
     """Shows what is really being sent: four centred bars."""
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.motion = {}
         self.setFixedHeight(92)
 

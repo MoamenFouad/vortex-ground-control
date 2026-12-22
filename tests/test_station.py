@@ -62,7 +62,7 @@ def test_tools_reach_the_vehicle(station, robot, pad, waitFor):
     assert waitFor(lambda: "connected" in station.linkLabel.text())
     press(pad, waitFor, "A")
     assert waitFor(lambda: robot.actuators == {1: 1.0})
-    station.toolsPage._cards[2]["slider"].setValue(50)
+    station.toolsPage._cards[2].slider.setValue(50)
     assert waitFor(lambda: robot.actuators == {1: 1.0, 3: 0.5})
 
 

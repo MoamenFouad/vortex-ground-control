@@ -100,10 +100,26 @@ src/
   VortexTools/        gripper, lights...
   VortexSettings/     JSON settings, saved and validated
   VortexStation/      PyQt5 only: wrappers, pages, window, StationEvents
+    ui/               Qt Designer files
 tests/
 ```
 
 **Data flow:** controller (polled 50 Hz) -> mapper -> `StationEvents` -> vehicle thread -> `MANUAL_CONTROL` 30 Hz -> PX4. Telemetry comes back from the vehicle thread as Qt signals, 20 Hz.
+
+## Editing the layout in Qt Designer
+
+The layouts are Qt Designer files in `src/VortexStation/ui/`. The Python page with the same name loads them, so there is no code to generate: save in Designer and start the GUI again.
+
+| File | Shows |
+|---|---|
+| `MainWindow.ui` | window, status labels, tabs (the pages are added in code) |
+| `PilotPage.ui` | side panel and camera area |
+| `ToolsPage.ui`, `ToolCard.ui` | tools page, and one card that is repeated per tool |
+| `SettingsPage.ui` | settings |
+
+- **Do not rename objects** (objectName): the code finds them by name.
+- **Empty areas in Designer are normal:** camera views, horizon and stick bars are drawn in code (`widgets.py`), and the lists in Settings are filled in code.
+- **Colours** are in `style.py`, so Designer shows the plain look.
 
 ## Design decisions
 

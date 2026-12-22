@@ -1,5 +1,5 @@
-"""Builds the parts and connects them. No logic lives here."""
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget
+"""Builds the parts and connects them. No logic lives here. Layout: ui/MainWindow.ui"""
+from PyQt5.QtWidgets import QMainWindow
 
 from VortexCameras.CameraManager import CameraManager
 from VortexStation.PilotPage import PilotPage
@@ -8,14 +8,14 @@ from VortexStation.PyqtVehicle import PyqtVehicle
 from VortexStation.SettingsPage import SettingsPage
 from VortexStation.StationEvents import StationEvents
 from VortexStation.ToolsPage import ToolsPage
+from VortexStation.loadUi import loadUi
 from VortexTools.ToolManager import ToolManager
 
 
 class MainWindow(QMainWindow):
     def __init__(self, store, controller, vehicleFactory):
         super().__init__()
-        self.setWindowTitle("Vortex Ground Control")
-        self.resize(1440, 860)
+        loadUi("MainWindow", self)
         self.store = store
         self.settings = store.load()
         self._vehicleFactory = vehicleFactory
@@ -28,20 +28,9 @@ class MainWindow(QMainWindow):
         self.controller = PyqtController(controller, self.settings.controls, self)
         self.events = StationEvents(self.vehicle, self.tools, self.settings, self)
 
-        self.linkLabel, self.armLabel, self.padLabel, self.gainLabel = (QLabel(objectName="chip") for _ in range(4))
-        top = QHBoxLayout()
-        for label in (self.linkLabel, self.armLabel, self.padLabel, self.gainLabel):
-            top.addWidget(label)
-        top.addStretch()
-        self.tabs = QTabWidget()
-        self.tabs.addTab(self.pilotPage, "Pilot")
-        self.tabs.addTab(self.toolsPage, "Tools")
-        self.tabs.addTab(self.settingsPage, "Settings")
-        central = QWidget()
-        layout = QVBoxLayout(central)
-        layout.addLayout(top)
-        layout.addWidget(self.tabs)
-        self.setCentralWidget(central)
+        for tab, page in ((self.pilotTab, self.pilotPage), (self.toolsTab, self.toolsPage),
+                          (self.settingsTab, self.settingsPage)):
+            tab.layout().addWidget(page)
 
         self.pilotPage.modeRequested.connect(lambda mode: self.vehicle.setMode(mode))
         self.pilotPage.armRequested.connect(lambda armed: self.vehicle.setArmed(armed))

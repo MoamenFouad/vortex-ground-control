@@ -1,12 +1,12 @@
-"""Settings editor. Works on a copy: nothing changes until Save is pressed."""
+"""Settings editor. Works on a copy: nothing changes until Save is pressed. Layout: ui/SettingsPage.ui"""
 import copy
 
 from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout,
-                             QLabel, QLineEdit, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import QWidget
 
 from VortexController.names import ACTIONS, AXIS_NAMES, BUTTON_NAMES, MOTIONS
 from VortexSettings.Settings import MAX_VIEWS, Settings
+from VortexStation.loadUi import loadUi
 
 UNUSED = "Not used"
 
@@ -17,104 +17,33 @@ class SettingsPage(QWidget):
 
     def __init__(self, settings):
         super().__init__()
+        loadUi("SettingsPage", self)
         self._waiting = None               # ("button", action) or ("axis", motion)
         self._heldAtStart = None
-        content = QWidget()
-        columns = QHBoxLayout(content)
-        columns.addWidget(self._buildControls(), 1)
-        right = QVBoxLayout()
-        right.addWidget(self._buildVehicle())
-        right.addWidget(self._buildCameras())
-        right.addWidget(self._buildTools())
-        right.addStretch()
-        columns.addLayout(right, 1)
-        scroll = QScrollArea(widgetResizable=True)
-        scroll.setWidget(content)
-        save = QPushButton("Save and apply", objectName="primary")
-        save.clicked.connect(self._save)
-        defaults = QPushButton("Load defaults")
-        defaults.clicked.connect(lambda: self.show_(Settings()))
-        self.message = QLabel()
-        bottom = QHBoxLayout()
-        bottom.addWidget(self.message, 1)
-        bottom.addWidget(defaults)
-        bottom.addWidget(save)
-        layout = QVBoxLayout(self)
-        layout.addWidget(scroll)
-        layout.addLayout(bottom)
-        self.show_(settings)
-
-    # ---- building ----
-    def _buildControls(self):
-        box = QGroupBox("Controls")
-        grid = QGridLayout(box)
         self.axisBoxes, self.invertBoxes, self.buttonBoxes, self._bindButtons = {}, {}, {}, {}
         for motion in MOTIONS:
-            row = grid.rowCount()
-            self.axisBoxes[motion] = self._combo(AXIS_NAMES)
-            self.invertBoxes[motion] = QCheckBox("Invert")
-            grid.addWidget(QLabel(motion.capitalize()), row, 0)
-            grid.addWidget(self.axisBoxes[motion], row, 1)
-            grid.addWidget(self.invertBoxes[motion], row, 2)
-            grid.addWidget(self._bindButton(("axis", motion)), row, 3)
-        for action, title in ACTIONS.items():
-            row = grid.rowCount()
-            self.buttonBoxes[action] = self._combo([UNUSED] + BUTTON_NAMES)
-            grid.addWidget(QLabel(title), row, 0)
-            grid.addWidget(self.buttonBoxes[action], row, 1, 1, 2)
-            grid.addWidget(self._bindButton(("button", action)), row, 3)
-        self.numbers = {}
-        for name, low, high in (("deadzone", 0, 0.8), ("expo", 0, 1), ("gain", 0.1, 1)):
-            row = grid.rowCount()
-            self.numbers[name] = QDoubleSpinBox(minimum=low, maximum=high, singleStep=0.05)
-            grid.addWidget(QLabel({"gain": "Speed gain"}.get(name, name.capitalize())), row, 0)
-            grid.addWidget(self.numbers[name], row, 1, 1, 2)
-        return box
+            self.axisBoxes[motion] = self._fill(getattr(self, f"{motion}Axis"), AXIS_NAMES)
+            self.invertBoxes[motion] = getattr(self, f"{motion}Invert")
+            self._connectBind(("axis", motion), getattr(self, f"{motion}Bind"))
+        for action in ACTIONS:
+            self.buttonBoxes[action] = self._fill(getattr(self, f"{action}_combo"), [UNUSED] + BUTTON_NAMES)
+            self._connectBind(("button", action), getattr(self, f"{action}_bind"))
+        self.numbers = {"deadzone": self.deadzoneSpin, "expo": self.expoSpin, "gain": self.gainSpin}
+        self.viewEdits = [getattr(self, f"view{i}Edit") for i in range(1, MAX_VIEWS + 1)]
+        self.toolRows = [tuple(getattr(self, f"tool{i}{part}") for part in ("Name", "Output", "Off", "On"))
+                         for i in range(1, 7)]
+        self.saveButton.clicked.connect(self._save)
+        self.defaultsButton.clicked.connect(lambda: self.show_(Settings()))
+        self.show_(settings)
 
-    def _combo(self, items):
-        combo = QComboBox()
+    def _fill(self, combo, items):
         combo.addItems(items)
         combo.wheelEvent = lambda event: event.ignore()   # scrolling the page must not change a binding
         return combo
 
-    def _bindButton(self, target):
-        button = QPushButton("Bind")
+    def _connectBind(self, target, button):
         button.clicked.connect(lambda: self._startBinding(target))
         self._bindButtons[target] = button
-        return button
-
-    def _buildVehicle(self):
-        box = QGroupBox("Vehicle link")
-        self.address = QLineEdit()
-        QFormLayout(box).addRow("PyMAVLink address", self.address)
-        return box
-
-    def _buildCameras(self):
-        box = QGroupBox("Camera views")
-        form = QFormLayout(box)
-        self.viewEdits = [QLineEdit(placeholderText="empty = view hidden") for _ in range(MAX_VIEWS)]
-        for i, edit in enumerate(self.viewEdits):
-            form.addRow(f"View {i + 1}", edit)
-        hint = QLabel("0 = webcam, rtsp://..., video file, gst:PIPELINE, test:1.\nUse one source in several views if needed.")
-        hint.setObjectName("muted")
-        form.addRow(hint)
-        return box
-
-    def _buildTools(self):
-        box = QGroupBox("Tools")
-        grid = QGridLayout(box)
-        for i, text in enumerate(("Name", "Output", "Off", "On")):
-            grid.addWidget(QLabel(text), 0, i)
-        self.toolRows = []
-        for row in range(1, 7):
-            name = QLineEdit(placeholderText="empty = no tool")
-            output = QSpinBox(minimum=1, maximum=6)
-            off = QDoubleSpinBox(minimum=-1, maximum=1, singleStep=0.1)
-            on = QDoubleSpinBox(minimum=-1, maximum=1, singleStep=0.1)
-            for i, widget in enumerate((name, output, off, on)):
-                grid.addWidget(widget, row, i)
-            self.toolRows.append((name, output, off, on))
-        return box
 
     # ---- values ----
     def show_(self, settings):

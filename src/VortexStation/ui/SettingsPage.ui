@@ -1,0 +1,840 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SettingsPage</class>
+ <widget class="QWidget" name="SettingsPage">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1400</width>
+    <height>960</height>
+   </rect>
+  </property>
+  <layout class="QVBoxLayout" name="settingsLayout">
+   <item>
+    <widget class="QScrollArea" name="scroll">
+     <property name="widgetResizable">
+      <bool>true</bool>
+     </property>
+     <widget class="QWidget" name="content">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1380</width>
+        <height>900</height>
+       </rect>
+      </property>
+      <layout class="QHBoxLayout" name="contentLayout" stretch="1,1">
+       <item>
+        <widget class="QGroupBox" name="controlsBox">
+         <property name="title">
+          <string>Controls</string>
+         </property>
+         <layout class="QGridLayout" name="controlsLayout">
+          <item row="1" column="0">
+           <widget class="QLabel" name="surgeLabel">
+            <property name="text">
+             <string>Surge</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="1">
+           <widget class="QComboBox" name="surgeAxis"/>
+          </item>
+          <item row="1" column="2">
+           <widget class="QCheckBox" name="surgeInvert">
+            <property name="text">
+             <string>Invert</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="3">
+           <widget class="QPushButton" name="surgeBind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="0">
+           <widget class="QLabel" name="swayLabel">
+            <property name="text">
+             <string>Sway</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QComboBox" name="swayAxis"/>
+          </item>
+          <item row="2" column="2">
+           <widget class="QCheckBox" name="swayInvert">
+            <property name="text">
+             <string>Invert</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="3">
+           <widget class="QPushButton" name="swayBind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="0">
+           <widget class="QLabel" name="heaveLabel">
+            <property name="text">
+             <string>Heave</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="1">
+           <widget class="QComboBox" name="heaveAxis"/>
+          </item>
+          <item row="3" column="2">
+           <widget class="QCheckBox" name="heaveInvert">
+            <property name="text">
+             <string>Invert</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="3">
+           <widget class="QPushButton" name="heaveBind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="0">
+           <widget class="QLabel" name="yawLabel">
+            <property name="text">
+             <string>Yaw</string>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="1">
+           <widget class="QComboBox" name="yawAxis"/>
+          </item>
+          <item row="4" column="2">
+           <widget class="QCheckBox" name="yawInvert">
+            <property name="text">
+             <string>Invert</string>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="3">
+           <widget class="QPushButton" name="yawBind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="5" column="0">
+           <widget class="QLabel" name="arm_label">
+            <property name="text">
+             <string>Arm</string>
+            </property>
+           </widget>
+          </item>
+          <item row="5" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="arm_combo"/>
+          </item>
+          <item row="5" column="3">
+           <widget class="QPushButton" name="arm_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="6" column="0">
+           <widget class="QLabel" name="disarm_label">
+            <property name="text">
+             <string>Disarm</string>
+            </property>
+           </widget>
+          </item>
+          <item row="6" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="disarm_combo"/>
+          </item>
+          <item row="6" column="3">
+           <widget class="QPushButton" name="disarm_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="7" column="0">
+           <widget class="QLabel" name="mode_manual_label">
+            <property name="text">
+             <string>Manual mode</string>
+            </property>
+           </widget>
+          </item>
+          <item row="7" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="mode_manual_combo"/>
+          </item>
+          <item row="7" column="3">
+           <widget class="QPushButton" name="mode_manual_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="8" column="0">
+           <widget class="QLabel" name="mode_stabilized_label">
+            <property name="text">
+             <string>Stabilized mode</string>
+            </property>
+           </widget>
+          </item>
+          <item row="8" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="mode_stabilized_combo"/>
+          </item>
+          <item row="8" column="3">
+           <widget class="QPushButton" name="mode_stabilized_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="9" column="0">
+           <widget class="QLabel" name="gain_up_label">
+            <property name="text">
+             <string>Speed gain up</string>
+            </property>
+           </widget>
+          </item>
+          <item row="9" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="gain_up_combo"/>
+          </item>
+          <item row="9" column="3">
+           <widget class="QPushButton" name="gain_up_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="10" column="0">
+           <widget class="QLabel" name="gain_down_label">
+            <property name="text">
+             <string>Speed gain down</string>
+            </property>
+           </widget>
+          </item>
+          <item row="10" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="gain_down_combo"/>
+          </item>
+          <item row="10" column="3">
+           <widget class="QPushButton" name="gain_down_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="11" column="0">
+           <widget class="QLabel" name="tool_1_toggle_label">
+            <property name="text">
+             <string>Tool 1 toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="11" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="tool_1_toggle_combo"/>
+          </item>
+          <item row="11" column="3">
+           <widget class="QPushButton" name="tool_1_toggle_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="12" column="0">
+           <widget class="QLabel" name="tool_2_toggle_label">
+            <property name="text">
+             <string>Tool 2 toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="12" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="tool_2_toggle_combo"/>
+          </item>
+          <item row="12" column="3">
+           <widget class="QPushButton" name="tool_2_toggle_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="13" column="0">
+           <widget class="QLabel" name="tool_3_toggle_label">
+            <property name="text">
+             <string>Tool 3 toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="13" column="1" rowspan="1" colspan="2">
+           <widget class="QComboBox" name="tool_3_toggle_combo"/>
+          </item>
+          <item row="13" column="3">
+           <widget class="QPushButton" name="tool_3_toggle_bind">
+            <property name="text">
+             <string>Bind</string>
+            </property>
+           </widget>
+          </item>
+          <item row="14" column="0">
+           <widget class="QLabel" name="deadzoneName">
+            <property name="text">
+             <string>Deadzone</string>
+            </property>
+           </widget>
+          </item>
+          <item row="14" column="1" rowspan="1" colspan="2">
+           <widget class="QDoubleSpinBox" name="deadzoneSpin">
+            <property name="minimum">
+             <double>0.000000</double>
+            </property>
+            <property name="maximum">
+             <double>0.800000</double>
+            </property>
+            <property name="singleStep">
+             <double>0.050000</double>
+            </property>
+           </widget>
+          </item>
+          <item row="15" column="0">
+           <widget class="QLabel" name="expoName">
+            <property name="text">
+             <string>Expo</string>
+            </property>
+           </widget>
+          </item>
+          <item row="15" column="1" rowspan="1" colspan="2">
+           <widget class="QDoubleSpinBox" name="expoSpin">
+            <property name="minimum">
+             <double>0.000000</double>
+            </property>
+            <property name="maximum">
+             <double>1.000000</double>
+            </property>
+            <property name="singleStep">
+             <double>0.050000</double>
+            </property>
+           </widget>
+          </item>
+          <item row="16" column="0">
+           <widget class="QLabel" name="gainName">
+            <property name="text">
+             <string>Speed gain</string>
+            </property>
+           </widget>
+          </item>
+          <item row="16" column="1" rowspan="1" colspan="2">
+           <widget class="QDoubleSpinBox" name="gainSpin">
+            <property name="minimum">
+             <double>0.100000</double>
+            </property>
+            <property name="maximum">
+             <double>1.000000</double>
+            </property>
+            <property name="singleStep">
+             <double>0.050000</double>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="rightLayout">
+         <item>
+          <widget class="QGroupBox" name="vehicleBox">
+           <property name="title">
+            <string>Vehicle link</string>
+           </property>
+           <layout class="QFormLayout" name="vehicleLayout">
+            <item row="0" column="0">
+             <widget class="QLabel" name="addressLabel">
+              <property name="text">
+               <string>PyMAVLink address</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QLineEdit" name="address"/>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QGroupBox" name="viewsBox">
+           <property name="title">
+            <string>Camera views</string>
+           </property>
+           <layout class="QFormLayout" name="viewsLayout">
+            <item row="0" column="0">
+             <widget class="QLabel" name="view1Label">
+              <property name="text">
+               <string>View 1</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QLineEdit" name="view1Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLabel" name="view2Label">
+              <property name="text">
+               <string>View 2</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QLineEdit" name="view2Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="0">
+             <widget class="QLabel" name="view3Label">
+              <property name="text">
+               <string>View 3</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="1">
+             <widget class="QLineEdit" name="view3Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="0">
+             <widget class="QLabel" name="view4Label">
+              <property name="text">
+               <string>View 4</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="1">
+             <widget class="QLineEdit" name="view4Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="0">
+             <widget class="QLabel" name="view5Label">
+              <property name="text">
+               <string>View 5</string>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="1">
+             <widget class="QLineEdit" name="view5Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="0">
+             <widget class="QLabel" name="view6Label">
+              <property name="text">
+               <string>View 6</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QLineEdit" name="view6Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="0">
+             <widget class="QLabel" name="view7Label">
+              <property name="text">
+               <string>View 7</string>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QLineEdit" name="view7Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="0">
+             <widget class="QLabel" name="view8Label">
+              <property name="text">
+               <string>View 8</string>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="1">
+             <widget class="QLineEdit" name="view8Edit">
+              <property name="placeholderText">
+               <string>empty = view hidden</string>
+              </property>
+             </widget>
+            </item>
+            <item row="8" column="0" rowspan="1" colspan="2">
+             <widget class="QLabel" name="viewsHint">
+              <property name="text">
+               <string>0 = webcam, rtsp://..., video file, gst:PIPELINE, test:1.
+Use one source in several views if needed.</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QGroupBox" name="toolsBox">
+           <property name="title">
+            <string>Tools</string>
+           </property>
+           <layout class="QGridLayout" name="toolsLayout">
+            <item row="0" column="0">
+             <widget class="QLabel" name="toolHeadName">
+              <property name="text">
+               <string>Name</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QLabel" name="toolHeadOutput">
+              <property name="text">
+               <string>Output</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="2">
+             <widget class="QLabel" name="toolHeadOff">
+              <property name="text">
+               <string>Off</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="3">
+             <widget class="QLabel" name="toolHeadOn">
+              <property name="text">
+               <string>On</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLineEdit" name="tool1Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QSpinBox" name="tool1Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="2">
+             <widget class="QDoubleSpinBox" name="tool1Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="3">
+             <widget class="QDoubleSpinBox" name="tool1On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="0">
+             <widget class="QLineEdit" name="tool2Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="1">
+             <widget class="QSpinBox" name="tool2Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="2">
+             <widget class="QDoubleSpinBox" name="tool2Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="3">
+             <widget class="QDoubleSpinBox" name="tool2On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="0">
+             <widget class="QLineEdit" name="tool3Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="1">
+             <widget class="QSpinBox" name="tool3Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="2">
+             <widget class="QDoubleSpinBox" name="tool3Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="3">
+             <widget class="QDoubleSpinBox" name="tool3On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="0">
+             <widget class="QLineEdit" name="tool4Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="1">
+             <widget class="QSpinBox" name="tool4Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="2">
+             <widget class="QDoubleSpinBox" name="tool4Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="3">
+             <widget class="QDoubleSpinBox" name="tool4On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="0">
+             <widget class="QLineEdit" name="tool5Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QSpinBox" name="tool5Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="2">
+             <widget class="QDoubleSpinBox" name="tool5Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="3">
+             <widget class="QDoubleSpinBox" name="tool5On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="0">
+             <widget class="QLineEdit" name="tool6Name">
+              <property name="placeholderText">
+               <string>empty = no tool</string>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QSpinBox" name="tool6Output">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>6</number>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="2">
+             <widget class="QDoubleSpinBox" name="tool6Off">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="3">
+             <widget class="QDoubleSpinBox" name="tool6On">
+              <property name="minimum">
+               <double>-1.000000</double>
+              </property>
+              <property name="maximum">
+               <double>1.000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000</double>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <spacer name="spacer2">
+           <property name="orientation">
+            <enum>Qt::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>20</width>
+             <height>0</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="bottomLayout" stretch="1,0,0">
+     <item>
+      <widget class="QLabel" name="message">
+       <property name="text">
+        <string/>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="defaultsButton">
+       <property name="text">
+        <string>Load defaults</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="saveButton">
+       <property name="text">
+        <string>Save and apply</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
