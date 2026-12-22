@@ -1,6 +1,7 @@
 """Whole GUI against real PX4 SITL with 8 network streams. The controller is simulated.
 
 Run: PX4_DIR=/path/to/PX4-Autopilot python tests/px4_gui_check.py   (after make px4_sitl_default, needs ffmpeg)
+Add --rov for the ROV window.
 """
 import os,sys,time,subprocess,math
 os.environ["QT_QPA_PLATFORM"]="offscreen"
@@ -9,7 +10,11 @@ BUILD = os.path.join(os.environ['PX4_DIR'], 'build/px4_sitl_default')
 from PyQt5.QtWidgets import QApplication
 from PyQt5.QtCore import QTimer
 app=QApplication([]); app.setStyle("Fusion")
-from VortexStation.style import STYLE; app.setStyleSheet(STYLE)
+from VortexStation.style import STYLE
+from VortexStation.rovStyle import ROV_STYLE
+from VortexStation.RovWindow import RovWindow
+ROV = "--rov" in sys.argv
+app.setStyleSheet(ROV_STYLE if ROV else STYLE)
 from conftest import FakePad
 from test_network_video import sender,freePort
 from VortexStation.MainWindow import MainWindow
@@ -27,10 +32,10 @@ ok=True
 def step(n,c,s):
     global ok
     r=wait(c,s); ok&=r; print("PASS" if r else "FAIL",n,flush=True)
-ports=[freePort() for _ in range(8)]; snd=[sender(p) for p in ports]
+t0=time.monotonic(); ports=[freePort() for _ in range(8)]; snd=[sender(p) for p in ports]
 if os.path.exists("g.json"): os.remove("g.json")
 st=SettingsStore("g.json"); st.save(Settings(views=[f"udp://127.0.0.1:{p}?timeout=2000000" for p in ports]))
-pad=FakePad(); w=MainWindow(st,pad,PymavlinkVehicle); w.show(); msgs=[]
+pad=FakePad(); w=(RovWindow if ROV else MainWindow)(st,pad,PymavlinkVehicle); w.show(); msgs=[]
 w.pyqtVehicle.messageReceived.connect(msgs.append)
 last=[None]; w.pyqtVehicle.telemetryChanged.connect(lambda t:last.__setitem__(0,t)); T=lambda:last[0]
 def press(b): pad.set([b]); pad.state.name="Simulated pad"; wait(lambda:False,.1); pad.set(); pad.state.name="Simulated pad"
@@ -58,6 +63,7 @@ try:
     pad.set(LEFT_Y=-.7,RIGHT_X=.5); pad.state.name="Simulated pad"
     step("left stick pitches forward",lambda:T().pitch<-3,5); wait(lambda:False,6); q.stop()
     e=time.monotonic()-s; r=[(v.framesShown-a)/e for v,a in zip(w.pilotPage.views,f)]
+    if ROV: print(f"main view {w.pilotPage.video.framesShown / (time.monotonic() - t0):.1f} fps since start")
     print(f"fps {min(r):.1f}-{max(r):.1f}, longest gap {max(gaps)*1000:.0f} ms, telemetry {T().messages_per_second:.0f}/s")
     w.grab().save("px4_gui.png")
     pad.state=type(pad.state)(); step("controller unplugged: levels out",lambda:abs(T().pitch)<2,6)

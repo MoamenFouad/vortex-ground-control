@@ -19,7 +19,7 @@ Modular ground control GUI for an ROV: Xbox controller, up to 8 camera views, on
 | Clean, modular code | Done | one package per part, interfaces between them |
 | Setup and usage docs | Done | this file |
 
-34 automatic tests pass (`pytest`). The network video test needs ffmpeg.
+47 automatic tests pass (`pytest`). The network video test needs ffmpeg.
 
 ## Setup
 
@@ -106,6 +106,29 @@ tests/
 
 **Data flow:** controller (polled 50 Hz) -> mapper -> `StationEvents` -> vehicle thread -> `MANUAL_CONTROL` 30 Hz -> PX4. Telemetry comes back from the vehicle thread as Qt signals, 20 Hz.
 
+## ROV window
+
+```bash
+vortexrov
+```
+
+![ROV window](docs/rov_window.png)
+
+*Layout demo: the numbers are made up and the video is drawn. [Here it is flying real PX4 SITL](docs/rov_px4_sitl.png) with 8 test streams and a simulated controller.*
+
+A second window for driving the ROV. It uses the same link, controller and settings as `vortexstation`, which is unchanged.
+
+- **Large main camera** with heading, depth, horizon and warnings on the video. Click a small camera to bring it up.
+- **Depth of the last 5 minutes**, deepest point, armed time, and **tether turns** counted from the heading, so the tether can be untwisted.
+- **ROV from above** shows what the sticks ask for, not the measured movement.
+- **Arm needs a 0.8 s hold**, Disarm is one click. START on the controller still arms at once.
+- **Warnings:** link lost, no controller while armed, battery under 20%, PX4 older than 1.18.
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| 1 to 8 | choose the camera | F | video only |
+| S | save a picture to `Pictures/Vortex ROV` | H | overlay on or off |
+
 ## Editing the layout in Qt Designer
 
 The layouts are Qt Designer files in `src/VortexStation/ui/`. The Python page with the same name loads them, so there is no code to generate: save in Designer and start the GUI again.
@@ -116,10 +139,11 @@ The layouts are Qt Designer files in `src/VortexStation/ui/`. The Python page wi
 | `PilotPage.ui` | side panel and camera area |
 | `ToolsPage.ui`, `ToolCard.ui` | tools page, and one card that is repeated per tool |
 | `SettingsPage.ui` | settings |
+| `RovWindow.ui`, `RovPilotPage.ui` | the ROV window and its pilot page |
 
 - **Do not rename objects** (objectName): the code finds them by name.
-- **Empty areas in Designer are normal:** camera views, horizon and stick bars are drawn in code (`widgets.py`), and the lists in Settings are filled in code.
-- **Colours** are in `style.py`, so Designer shows the plain look.
+- **Empty areas in Designer are normal:** camera views, horizon and stick bars are drawn in code (`widgets.py`, `rovWidgets.py`), and the lists in Settings are filled in code.
+- **Colours** are in `style.py` and `rovStyle.py`, so Designer shows the plain look.
 
 ## Design decisions
 

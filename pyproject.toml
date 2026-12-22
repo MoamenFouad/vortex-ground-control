@@ -21,6 +21,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 vortexstation = "VortexStation.main:main"
+vortexrov = "VortexStation.main:rov"
 vortexfakevehicle = "VortexVehicle.FakeVehicle:main"
 vortexsimcheck = "VortexVehicle.SimCheck:main"
 vortexcontrollertest = "VortexController.XboxController:main"

@@ -1,6 +1,6 @@
 # ROV testing
 
-Branch `rov-testing`. Goal: drive the real ROV from the GUI, one safe step at a time.
+Goal: drive the real ROV from the GUI, one safe step at a time. Use the ROV window: `vortexrov`.
 
 ## Main finding: use PX4 1.18 or newer
 

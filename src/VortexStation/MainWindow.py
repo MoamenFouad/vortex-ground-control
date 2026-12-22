@@ -13,15 +13,18 @@ from VortexTools.ToolManager import ToolManager
 
 
 class MainWindow(QMainWindow):
+    UI = "MainWindow"            # another window can bring its own layout and pilot page
+    PilotPage = PilotPage
+
     def __init__(self, store, controller, vehicleFactory):
         super().__init__()
-        loadUi("MainWindow", self)
+        loadUi(self.UI, self)
         self.store = store
         self.settings = store.load()
         self._vehicleFactory = vehicleFactory
         self.cameras = CameraManager()
 
-        self.pilotPage = PilotPage(self.cameras)
+        self.pilotPage = self.PilotPage(self.cameras)
         self.settingsPage = SettingsPage(self.settings)
         self._buildVehicle()
         self.toolsPage = ToolsPage(self.tools)
