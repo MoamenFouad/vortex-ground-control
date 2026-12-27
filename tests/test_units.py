@@ -43,13 +43,15 @@ def test_px4_mode_numbers():
 
 
 def test_settings_survive_restart(tmp_path):
-    s = Settings(address="udpin:0.0.0.0:1", views=["0", "test:2", "0"])
+    s = Settings(address="udpin:0.0.0.0:1", locations=[2, 1, 1, 0, 5, 6, 7, 8])
+    s.sources[0], s.sources[1] = "0", ""
     s.controls.buttons["arm"] = "L3"
     SettingsStore(tmp_path / "s.json").save(s)
     assert SettingsStore(tmp_path / "s.json").load() == s
+    assert (s.sourceAt(0), s.sourceAt(1), s.sourceAt(2), s.sourceAt(3)) == ("", "0", "0", "")
 
 
-@pytest.mark.parametrize("text", ["{half", "[]", json.dumps({"controls": {"gain": 9}}), json.dumps({"views": 3})])
+@pytest.mark.parametrize("text", ["{half", "[]", json.dumps({"controls": {"gain": 9}}), json.dumps({"sources": 3}), json.dumps({"locations": [9] * 8})])
 def test_broken_settings_fall_back(tmp_path, text):
     store = SettingsStore(tmp_path / "s.json")
     store.path.write_text(text)
@@ -68,6 +70,11 @@ def test_tool_toggle():
     class Vehicle:
         sent = []
         def setActuator(self, *a): self.sent.append(a)
-    tools = ToolManager([{"name": "G", "output": 2, "off": -1.0, "on": 1.0}], Vehicle())
-    tools.toggle(0), tools.toggle(0), tools.toggle(5)
-    assert Vehicle.sent == [(2, 1.0), (2, -1.0)]
+    tools = ToolManager([2, 0], Vehicle())
+    assert tools.toggle(0) and tools.toggle(0) and not tools.toggle(1)     # output 0 is not connected
+    assert Vehicle.sent == [(2, 1.0), (2, -1.0)] and tools.states == [False, False]
+
+
+def test_two_tools_cannot_share_an_output():
+    with pytest.raises(ValueError):
+        Settings(outputs=[1, 1, 0, 0, 0, 0, 0]).validate()

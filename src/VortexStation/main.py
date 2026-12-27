@@ -8,8 +8,7 @@ from PyQt5.QtWidgets import QApplication
 
 from VortexController.XboxController import XboxController
 from VortexSettings.Settings import DEFAULT_PATH, SettingsStore
-from VortexStation.MainWindow import MainWindow
-from VortexStation.style import STYLE
+from VortexStation.VortexStation import VortexMainWindow
 from VortexVehicle.PymavlinkVehicle import PymavlinkVehicle
 
 
@@ -22,8 +21,7 @@ def main():
         del os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"]
     app = QApplication(sys.argv[:1])
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
-    window = MainWindow(SettingsStore(args.settings), XboxController(), PymavlinkVehicle)
+    window = VortexMainWindow(SettingsStore(args.settings), XboxController(), PymavlinkVehicle)
     window.show()
     for number in (signal.SIGINT, signal.SIGTERM):   # Ctrl+C closes cleanly: neutral, then stop
         signal.signal(number, lambda *_: window.close())

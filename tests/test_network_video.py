@@ -7,7 +7,7 @@ import time
 import pytest
 
 from VortexSettings.Settings import Settings, SettingsStore
-from VortexStation.MainWindow import MainWindow
+from VortexStation.VortexStation import VortexMainWindow
 from VortexVehicle.PymavlinkVehicle import PymavlinkVehicle
 
 
@@ -29,10 +29,11 @@ def test_eight_h264_streams(app, pad, port, tmp_path, waitFor):
     senders = [sender(p) for p in ports]
     store = SettingsStore(tmp_path / "s.json")
     store.save(Settings(address=f"udpin:127.0.0.1:{port}",
-                        views=[f"udp://127.0.0.1:{p}?timeout=2000000" for p in ports]))
-    window = MainWindow(store, pad, PymavlinkVehicle)
+                        sources=[f"udp://127.0.0.1:{p}?timeout=2000000" for p in ports]))
+    window = VortexMainWindow(store, pad, PymavlinkVehicle)
     window.show()
-    views = window.pilotPage.views
+    window.cameraButton.click()
+    views = window.views
     try:
         assert waitFor(lambda: all(v.framesShown > 25 for v in views), 40)
         before, start = [v.framesShown for v in views], time.monotonic()

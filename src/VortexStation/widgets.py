@@ -1,29 +1,37 @@
-"""Small display widgets with no application logic."""
+"""Drawn parts. In Qt Designer they are plain widgets promoted to these classes."""
+import math
+
 import cv2
-from PyQt5.QtCore import QPointF, QRectF, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
+from PyQt5.QtCore import QRectF, Qt, pyqtSignal
+from PyQt5.QtGui import QColor, QImage, QPainter, QPen
 from PyQt5.QtWidgets import QWidget
 
-TEXT, MUTED, ACCENT = QColor("#e6edf3"), QColor("#8b9bab"), QColor("#4fc3f7")
+BACKGROUND, LINE, TEXT, COMMENT = "#282A36", "#44475A", "#F8F8F2", "#9aa6d6"
+ORANGE, CYAN = "#FFB86C", "#8BE9FD"
 
 
 class CameraView(QWidget):
     """Draws the newest frame. A slow GUI skips frames, it never builds a queue."""
-    doubleClicked = pyqtSignal(int)
+    doubleClicked = pyqtSignal()
 
-    def __init__(self, number, manager):
-        super().__init__()
-        self.number = number
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.source = ""
-        self._manager = manager
+        self.title = ""
+        self._manager = None
         self._sequence = -1
         self._image = None
         self._status = ""
         self.framesShown = 0
-        self.setMinimumSize(160, 90)
+
+    def setCamera(self, manager, source, title):
+        if source != self.source:
+            self._sequence, self._image, self._status = -1, None, ""
+        self._manager, self.source, self.title = manager, source, title
+        self.update()
 
     def refresh(self):
-        camera = self._manager.get(self.source)
+        camera = self._manager.get(self.source) if self._manager and self.source else None
         if camera is None:
             return
         sequence, frame = camera.latestFrame()
@@ -46,88 +54,71 @@ class CameraView(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#05080c"))
+        p.fillRect(self.rect(), QColor(LINE))
         if self._image is not None:
-            p.drawImage((self.width() - self._image.width()) // 2,
-                        (self.height() - self._image.height()) // 2, self._image)
+            p.drawImage((self.width() - self._image.width()) // 2, (self.height() - self._image.height()) // 2, self._image)
         else:
-            p.setPen(MUTED)
-            p.drawText(self.rect(), Qt.AlignCenter, self._status or "Starting")
-        label = f" {self.number + 1}  {self.source} "
-        box = p.fontMetrics().boundingRect(label).adjusted(0, -2, 6, 4)
-        box.moveBottomLeft(self.rect().bottomLeft())
-        p.fillRect(box, QColor(0, 0, 0, 170))
-        p.setPen(TEXT)
-        p.drawText(box, Qt.AlignCenter, label)
+            p.setPen(QColor(TEXT))
+            p.drawText(self.rect(), Qt.AlignCenter, (self._status or "Starting") if self.source else "No camera here")
+        if self.title:
+            box = p.fontMetrics().boundingRect(self.title).adjusted(-8, -3, 8, 3)
+            box.moveBottomLeft(self.rect().bottomLeft())
+            p.fillRect(box, QColor(40, 42, 54, 210))
+            p.setPen(QColor(TEXT))
+            p.drawText(box, Qt.AlignCenter, self.title)
 
     def mouseDoubleClickEvent(self, _):
-        self.doubleClicked.emit(self.number)
+        self.doubleClicked.emit()
 
 
-class AttitudeView(QWidget):
-    """Artificial horizon with heading."""
-    def __init__(self):
-        super().__init__()
-        self.roll = self.pitch = self.heading = 0.0
-        self.setFixedHeight(170)
+class ThrustDial(QWidget):
+    """Ring that fills with the command being sent. It is what the sticks ask for, not measured thrust."""
 
-    def set(self, roll, pitch, heading):
-        self.roll, self.pitch, self.heading = roll, pitch, heading
-        self.update()
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.values = None                     # (surge, sway, yaw) or (heave,)
 
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        p.save()
-        p.setClipRect(self.rect())
-        p.translate(w / 2, h / 2)
-        p.rotate(-self.roll)
-        offset = self.pitch * 2
-        p.fillRect(QRectF(-w, offset - 4 * h, 2 * w, 4 * h), QColor("#1f6f9f"))
-        p.fillRect(QRectF(-w, offset, 2 * w, 4 * h), QColor("#12344a"))
-        p.setPen(QPen(TEXT, 2))
-        p.drawLine(QPointF(-w, offset), QPointF(w, offset))
-        p.setPen(QPen(TEXT, 1))
-        for degrees in (-30, -20, -10, 10, 20, 30):
-            y = offset - degrees * 2
-            p.drawLine(QPointF(-18, y), QPointF(18, y))
-            p.drawText(QPointF(24, y + 4), str(degrees))
-        p.restore()
-        p.setPen(QPen(QColor("#ffca28"), 3))
-        cx, cy = w / 2, h / 2
-        p.drawLine(QPointF(cx - 50, cy), QPointF(cx - 18, cy))
-        p.drawLine(QPointF(cx + 18, cy), QPointF(cx + 50, cy))
-        p.drawPoint(QPointF(cx, cy))
-        p.setBrush(QColor("#ffca28"))
-        p.setPen(Qt.NoPen)
-        p.drawPolygon(QPolygonF([QPointF(cx, 26), QPointF(cx - 6, 18), QPointF(cx + 6, 18)]))
-        p.fillRect(QRectF(cx - 26, 0, 52, 18), QColor("#0d1520"))
-        p.setPen(TEXT)
-        p.drawText(QRectF(0, 0, w, 18), Qt.AlignCenter, f"{self.heading:03.0f}°")
-
-
-class MotionView(QWidget):
-    """Shows what is really being sent: four centred bars."""
-    def __init__(self):
-        super().__init__()
-        self.motion = {}
-        self.setFixedHeight(92)
-
-    def set(self, motion):
-        if motion != self.motion:
-            self.motion = motion
+    def show_(self, *values):
+        if values != self.values:
+            self.values = values
             self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
-        left, width = 60, self.width() - 110
-        for row, (name, value) in enumerate(self.motion.items()):
-            y = 4 + row * 22
-            p.setPen(MUTED)
-            p.drawText(QRectF(0, y, left, 16), Qt.AlignVCenter, name.capitalize())
-            p.fillRect(QRectF(left, y + 4, width, 8), QColor("#22303d"))
-            middle = left + width / 2
-            p.fillRect(QRectF(min(middle, middle + value * width / 2), y + 4, abs(value) * width / 2, 8), ACCENT)
-            p.setPen(TEXT)
-            p.drawText(QRectF(left + width + 4, y, 46, 16), Qt.AlignVCenter | Qt.AlignRight, f"{value:+.2f}")
+        p.setRenderHint(QPainter.Antialiasing)
+        p.fillRect(self.rect(), QColor(BACKGROUND))
+        side = min(self.width(), self.height()) - 20
+        ring = QRectF((self.width() - side) / 2, (self.height() - side) / 2, side, side)
+        p.setPen(QPen(QColor(LINE), 10))
+        p.drawEllipse(ring)
+        values = self.values or (0.0,)
+        if len(values) == 3:
+            surge, sway, yaw = values
+            size = min(1.0, math.hypot(surge, sway))
+            self._arc(p, ring, ORANGE, math.degrees(math.atan2(surge, sway)), 40 + 80 * size, size)
+            inner = ring.adjusted(14, 14, -14, -14)
+            if abs(yaw) > 0.01:                # inner ring fills in the turning direction
+                p.setPen(QPen(QColor(CYAN), 5, Qt.SolidLine, Qt.FlatCap))
+                p.drawArc(inner, 90 * 16, int(-yaw * 180 * 16))
+            label = "Move, turn"
+        else:
+            size = abs(values[0])
+            self._arc(p, ring, ORANGE, 90 if values[0] > 0 else -90, 340 * size, size)
+            label = "Up" if values[0] > 0.005 else "Down" if values[0] < -0.005 else "Up, down"
+        p.setPen(QColor(TEXT))
+        font = p.font()
+        font.setPixelSize(20)
+        font.setBold(True)
+        p.setFont(font)
+        p.drawText(ring.adjusted(0, -10, 0, -10), Qt.AlignCenter, f"{round(size * 100)}%")
+        font.setPixelSize(11)
+        font.setBold(False)
+        p.setFont(font)
+        p.setPen(QColor(COMMENT))
+        p.drawText(ring.adjusted(0, 26, 0, 26), Qt.AlignCenter, label)
+
+    @staticmethod
+    def _arc(p, ring, color, middle, span, size):
+        if size > 0.005:
+            p.setPen(QPen(QColor(color), 10, Qt.SolidLine, Qt.FlatCap))
+            p.drawArc(ring, int((middle - span / 2) * 16), int(span * 16))

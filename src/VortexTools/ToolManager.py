@@ -1,21 +1,16 @@
-"""Onboard tools (gripper, lights...). Each one drives a PX4 actuator output."""
+"""Onboard tools. Each one switches a PX4 actuator output between -1 (off) and 1 (on)."""
 
 
 class ToolManager:
-    def __init__(self, tools, vehicle):
-        self.tools = tools
+    def __init__(self, outputs, vehicle):
+        self.outputs = outputs
+        self.states = [False] * len(outputs)      # last command, the vehicle sends no feedback
         self._vehicle = vehicle
-        self.values = [tool["off"] for tool in tools]
-
-    def set(self, index, value):
-        tool = self.tools[index]
-        self.values[index] = value
-        self._vehicle.setActuator(tool["output"], value)
 
     def toggle(self, index):
-        if index >= len(self.tools):
-            return
-        tool = self.tools[index]
-        middle = (tool["on"] + tool["off"]) / 2
-        isOn = (self.values[index] - middle) * (tool["on"] - tool["off"]) > 0
-        self.set(index, tool["off"] if isOn else tool["on"])
+        """True when a command was sent. A tool with output 0 is not connected."""
+        if not self.outputs[index]:
+            return False
+        self.states[index] = not self.states[index]
+        self._vehicle.setActuator(self.outputs[index], 1.0 if self.states[index] else -1.0)
+        return True
