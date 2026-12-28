@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class ControllerState:
-    """One reading. Axes are -1..1, "TRIGGERS" is right minus left trigger."""
+    """One reading. Sticks are -1..1 with down and right positive, "LT" and "RT" are 0..1."""
     connected: bool = False
     name: str = ""
     axes: dict = field(default_factory=dict)

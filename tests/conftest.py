@@ -16,7 +16,7 @@ class FakePad(ControllerInterface):
         self.state = ControllerState()
 
     def set(self, buttons=(), **axes):
-        zero = dict.fromkeys(["LEFT_X", "LEFT_Y", "RIGHT_X", "RIGHT_Y", "TRIGGERS"], 0.0)
+        zero = dict.fromkeys(["LEFT_X", "LEFT_Y", "RIGHT_X", "RIGHT_Y", "LT", "RT"], 0.0)
         self.state = ControllerState(True, "Fake Xbox pad", {**zero, **axes}, frozenset(buttons))
 
     def poll(self):

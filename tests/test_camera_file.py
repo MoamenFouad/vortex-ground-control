@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import pytest
 
 from VortexCameras.OpenCvCamera import OpenCvCamera
 
@@ -16,3 +17,11 @@ def test_video_file_plays_and_loops(tmp_path, waitFor):
     assert camera.status() == "Live"
     camera.stop()
     assert camera.status() == "Off"
+
+
+@pytest.mark.parametrize("text", ("videotestsrc ! videoconvert ! appsink", "gst:videotestsrc ! videoconvert ! appsink"))
+def test_pipeline_goes_to_gstreamer(monkeypatch, text):
+    opened = []
+    monkeypatch.setattr(cv2, "VideoCapture", lambda *a, **k: opened.append(a))
+    OpenCvCamera(text)._open()
+    assert opened[0][:2] == ("videotestsrc ! videoconvert ! appsink", cv2.CAP_GSTREAMER)

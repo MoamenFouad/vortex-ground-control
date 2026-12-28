@@ -12,5 +12,15 @@
     <file>icons/controller.svg</file>
     <file>icons/chevron-down.svg</file>
     <file>icons/chevron-up.svg</file>
+    <file>icons/arrow-up.svg</file>
+    <file>icons/arrow-down.svg</file>
+    <file>icons/arrow-left.svg</file>
+    <file>icons/arrow-right.svg</file>
+    <file>icons/rotate-cw.svg</file>
+    <file>icons/rotate-ccw.svg</file>
+    <file>icons/upload.svg</file>
+    <file>icons/download.svg</file>
+    <file>icons/chevrons-left.svg</file>
+    <file>icons/chevrons-right.svg</file>
   </qresource>
 </RCC>

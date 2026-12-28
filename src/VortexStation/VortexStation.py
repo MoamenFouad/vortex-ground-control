@@ -1,9 +1,10 @@
 """The main window. Its look comes from form.ui (Qt Designer), exported to UI_MainWindow.py."""
 from PyQt5.QtCore import QEasingCurve, QEvent, QPropertyAnimation, Qt, QTimer
+from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import QMainWindow, QSizeGrip
 
 from VortexCameras.CameraManager import CameraManager
-from VortexController.names import TOOL_NAMES
+from VortexController.names import MOTIONS, TOOL_NAMES
 from VortexSettings.Settings import CAMERAS
 from VortexStation.PyqtController import PyqtController
 from VortexStation.PyqtControllerEvents import PyqtControllerEvents
@@ -13,7 +14,14 @@ from VortexStation.UI_MainWindow import Ui_MainWindow
 from VortexTools.ToolManager import ToolManager
 from VortexVehicle.Px4Modes import AUTONOMOUS_MODES, MANUAL_MODES
 
-MENU_OPEN, MENU_CLOSED = 140, 46
+MENU_OPEN, MENU_CLOSED = 110, 46
+PLACES = [f"{page}{corner}" for page in ("mainHomePage", "secondHomePage")
+          for corner in ("TopLeft", "TopRight", "BottomLeft", "BottomRight")]
+# picture in the middle of a dial: (positive, negative)
+PICTURES = {"surge": ("arrow-up", "arrow-down"), "sway": ("arrow-right", "arrow-left"), "yaw": ("rotate-cw", "rotate-ccw"),
+            "heave": ("upload", "download"), "servo": ("chevrons-right", "chevrons-left")}
+GAUGE_STYLE = ("QFrame {{ border-radius: 58px; background: qconicalgradient(cx:0.5, cy:0.5, angle:90, "
+               "stop:{:.3f} #44475A, stop:{:.3f} #FFB86C); }}")
 
 
 class VortexMainWindow(QMainWindow, Ui_MainWindow):
@@ -27,14 +35,15 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
         self._mode = None
         self.cameras = CameraManager()
         self.form = SettingsForm(self)
-        self.views = [getattr(self, f"camera{i}View") for i in range(1, CAMERAS + 1)]
-        self.toolButtons = [getattr(self, f"{name}Button") for name in
-                            ("led", "rightGripper", "leftGripper", "liftBag", "rotatingGripper", "sampleTool", "fluidSuction")]
-        self.modeButtons = {mode: getattr(self, f"{mode.lower()}ModeButton") for mode in MANUAL_MODES + AUTONOMOUS_MODES}
-        self.homeLocation = 0
+        self.views = [getattr(self, f"{place}CameraLabel") for place in PLACES]
+        self.toolButtons = [getattr(self, f"{name[0].lower()}{name[1:]}Button") for name in TOOL_NAMES]
+        self.modeButtons = {"STABILIZED": self.stabilizeButton, "ALTITUDE": self.altitudeHoldButton,
+                            **{mode: getattr(self, f"{mode.lower()}ModeButton") for mode in MANUAL_MODES + AUTONOMOUS_MODES
+                               if mode not in ("STABILIZED", "ALTITUDE")}}
+        self._gauges = {}
 
         self.controller = PyqtController(controller, self.settings.controls, self)
-        self.events = PyqtControllerEvents(None, None, self.settings.controls, self)
+        self.events = PyqtControllerEvents(self.settings.controls, self)
         self._connectVehicle()
         self._connectWindow()
         self._connectPilot()
@@ -42,6 +51,7 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
 
         self._applyCameras()
         self.showController(False, "")
+        self.showMotion(dict.fromkeys(MOTIONS, 0.0))
         self.showGain(self.settings.controls.gain)
         if store.warning:
             self.showMessage(store.warning)
@@ -59,23 +69,23 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
         self.vehicle.start()
 
     def _connectTools(self):
-        self.events.vehicle = self.vehicle
-        self.events.tools = ToolManager(self.settings.outputs, self.vehicle)
+        *tools, servo = self.settings.outputs
+        self.events.connect(self.vehicle, ToolManager(tools, self.vehicle), servo)
         self.showTools()
 
     def _connectWindow(self):
-        self.closeButton.clicked.connect(self.close)
+        self.exitButton.clicked.connect(self.close)
         self.minimizeButton.clicked.connect(self.showMinimized)
         self.maximizeButton.clicked.connect(self._toggleMaximized)
-        self.menuButton.clicked.connect(self._toggleMenu)
+        self.navigationButton.clicked.connect(self._toggleMenu)
         self.headerFrame.installEventFilter(self)          # drag the window by its title bar
         self.titleLabel.installEventFilter(self)
         self.footerFrame.layout().addWidget(QSizeGrip(self))
-        self._menuAnimation = QPropertyAnimation(self.menuFrame, b"maximumWidth", self)
+        self._menuAnimation = QPropertyAnimation(self.mainBodyLeftButtonsFrame, b"maximumWidth", self)
         self._menuAnimation.setDuration(180)
         self._menuAnimation.setEasingCurve(QEasingCurve.InOutCubic)
-        self.homeButton.clicked.connect(lambda: self.showPage(self.homePage))
-        self.cameraButton.clicked.connect(lambda: self.showPage(self.cameraPage))
+        self.homeButton.clicked.connect(lambda: self.showCameras(self.mainHomePage))
+        self.cameraButton.clicked.connect(lambda: self.showCameras(self.secondHomePage))
         self.settingsButton.clicked.connect(lambda: self.showPage(self.settingsPage))
 
     def _connectPilot(self):
@@ -85,14 +95,15 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
         self.controller.connectionChanged.connect(self.showController)
         self.events.toolChanged.connect(self.showTools)
         self.events.gainChanged.connect(self.showGain)
+        self.events.cameraSwitched.connect(self.switchCameras)
         self.armButton.clicked.connect(lambda: self.vehicle.setArmed(True))
         self.disarmButton.clicked.connect(lambda: self.vehicle.setArmed(False))
         for mode, button in self.modeButtons.items():
             button.clicked.connect(lambda _, m=mode: self._requestMode(m))
         for index, button in enumerate(self.toolButtons):
             button.clicked.connect(lambda _, i=index: self.events.toolSlot(i))
-        for location, view in enumerate(self.views):
-            view.doubleClicked.connect(lambda n=location: self.showOnHome(n))
+        for view in self.views:
+            view.doubleClicked.connect(lambda v=view: self.enlarge(v))
 
     def _connectSettings(self):
         for button, page in ((self.controllerSettingsButton, self.controllerSettingsPage),
@@ -101,7 +112,7 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
             button.clicked.connect(lambda _, p=page: self._openSettings(p))
         for button in (self.saveControllerButton, self.saveCameraButton, self.saveGeneralButton):
             button.clicked.connect(self.saveSettings)
-        self.controller.stateChanged.connect(lambda state: self.form.showPressed(state.buttons))
+        self.controller.stateChanged.connect(self._showPressed)
 
     # ---- window ----
     def _toggleMaximized(self):
@@ -110,7 +121,7 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
     def _toggleMenu(self):
         opening = self._menuAnimation.endValue() == MENU_CLOSED
         self._menuAnimation.stop()
-        self._menuAnimation.setStartValue(self.menuFrame.width())
+        self._menuAnimation.setStartValue(self.mainBodyLeftButtonsFrame.width())
         self._menuAnimation.setEndValue(MENU_OPEN if opening else MENU_CLOSED)
         self._menuAnimation.start()
 
@@ -123,31 +134,45 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
             return True
         return super().eventFilter(watched, event)
 
+    def showCameras(self, page):
+        self.homePageStackedWidget.setCurrentWidget(page)
+        self.showPage(self.homePage)
+
+    def switchCameras(self):
+        onHome = self.homePageStackedWidget.currentWidget() is self.mainHomePage
+        (self.cameraButton if onHome else self.homeButton).click()
+
+    def _showPressed(self, state):
+        if self.controllerSettingsPage.isVisible():
+            self.form.showPressed(state)
+
     def showPage(self, page):
-        self.bodyStackedWidget.setCurrentWidget(page)
+        self.mainBodyStackedWidget.setCurrentWidget(page)
         # Pressing buttons to look them up must not arm or move the vehicle.
         self.controller.active = page is not self.controllerSettingsPage
 
     # ---- cameras ----
     def _applyCameras(self):
-        shown = [self.settings.sourceAt(i) for i in range(CAMERAS)]
+        shown = [self.settings.sourceAt(place) for place in range(1, CAMERAS + 1)]
         self.cameras.apply(shown)
-        for location, view in enumerate(self.views):
-            camera = self.settings.locations[location]
-            view.setCamera(self.cameras, shown[location], f"Camera{camera}" if shown[location] else "")
-        self.showOnHome(self.homeLocation, openPage=False)
+        for view, source in zip(self.views, shown):
+            view.setCamera(self.cameras, source)
 
-    def showOnHome(self, location, openPage=True):
-        """Put this location's camera in the large view on Home."""
-        self.homeLocation = location
-        view = self.views[location]
-        self.homeCameraView.setCamera(self.cameras, view.source, view.title)
-        if openPage:
-            self.homeButton.setChecked(True)
-            self.showPage(self.homePage)
+    def enlarge(self, view):
+        """Show one camera over the whole page, or all four again."""
+        page = view.parent().parent()
+        others = [v.parent() for v in self.views if v.parent().parent() is page and v is not view]
+        big = others[0].isVisible()
+        layout = page.layout()
+        row, column, *_ = layout.getItemPosition(layout.indexOf(view.parent()))
+        for frame in others:
+            frame.setVisible(not big)
+        for i in range(2):
+            layout.setRowStretch(i, int(not big or i == row))
+            layout.setColumnStretch(i, int(not big or i == column))
 
     def _refreshCameras(self):
-        for view in (self.homeCameraView, *self.views):
+        for view in self.views:
             if view.isVisible():
                 view.refresh()
 
@@ -175,6 +200,7 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
             self._connectVehicle()
         elif settings.outputs != old.outputs:
             self._connectTools()
+        self.homeButton.click()
         self.showMessage("Settings saved")
 
     # ---- showing ----
@@ -187,12 +213,13 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
             button.setChecked(name == self._mode)
 
     def showTelemetry(self, t):
-        values = ((self.depthValue, f"{round(t.depth, 1) + 0.0:.1f} m"), (self.headingValue, f"{round(t.heading) % 360:03d}°"),
-                  (self.rollValue, f"{round(t.roll):+d}°"), (self.pitchValue, f"{round(t.pitch):+d}°"),
-                  (self.speedValue, f"{t.speed:.1f} m/s"),
-                  (self.batteryValue, f"{t.voltage:.1f} V" + (f", {t.battery}%" if t.battery >= 0 else "")))
-        for label, text in values:
-            label.setText(text if t.connected else "--")
+        self.events.setVehicleConnected(t.connected)
+        self.headingValueLabel.setText(f"{round(t.heading) % 360}" if t.connected else "--")
+        self.depthValueLabel.setText(f"{round(t.depth, 2) + 0.0:.2f}" if t.connected else "--")
+        self.phValueLabel.setText(f"{t.ph:.1f}" if t.ph >= 0 else "--")
+        battery = f"{t.voltage:.1f} V" + (f" {t.battery}%" if t.battery >= 0 else "")
+        self.stateLabel.setText(f"Roll {round(t.roll):+d}°  Pitch {round(t.pitch):+d}°  {t.speed:.1f} m/s  {battery}"
+                                if t.connected else "")
         self._mode = t.mode if t.connected else None
         self._showMode()
         for button in (*self.modeButtons.values(), self.armButton, self.disarmButton):
@@ -202,8 +229,26 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
         self._status(self.armLabel, "ARMED" if t.armed else "Disarmed", "warn" if t.armed else "")
 
     def showMotion(self, motion):
-        self.fourThrustersDial.show_(motion["surge"], motion["sway"], motion["yaw"])
-        self.upDownThrustersDial.show_(motion["heave"])
+        self._showGauge("fourThrusters", motion, ("surge", "sway", "yaw"))
+        self._showGauge("upDownThrusters", motion, ("heave",))
+        self._showGauge("servo", motion, ("servo",))
+
+    def _showGauge(self, gauge, motion, names):
+        """The dial shows what the sticks ask for, not measured thrust."""
+        name = max(names, key=lambda n: abs(motion[n]))
+        percent = round(abs(motion[name]) * 100)
+        shown = (percent, PICTURES[name][motion[name] < 0] if percent else "")
+        if self._gauges.get(gauge) != shown:
+            self._gauges[gauge] = shown
+            self.circularGaugeValue(getattr(self, f"{gauge}Gauge"), percent)
+            label = getattr(self, f"{gauge}Label")
+            label.setPixmap(QPixmap(f":/icons/{shown[1]}.svg").scaledToWidth(44, Qt.SmoothTransformation)) if percent else label.clear()
+
+    @staticmethod
+    def circularGaugeValue(gauge, percent):
+        stop = 1 - percent / 100
+        gauge.setStyleSheet("QFrame { border-radius: 58px; background: %s; }" % ("#44475A" if percent == 0 else "#FFB86C")
+                            if percent in (0, 100) else GAUGE_STYLE.format(stop - 0.001, stop))
 
     def showTools(self):
         tools = self.events.tools
@@ -217,7 +262,7 @@ class VortexMainWindow(QMainWindow, Ui_MainWindow):
         self.controllerLabel.setToolTip(name)
 
     def showGain(self, gain):
-        self._status(self.gainLabel, f"Gain {gain:.0%}", "")
+        self.gainValueLabel.setText(f"{gain * 100:.0f}")
 
     def showMessage(self, text):
         self.messageLabel.setText(text.strip())

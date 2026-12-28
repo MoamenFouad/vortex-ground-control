@@ -47,6 +47,7 @@ class PymavlinkVehicle(VehicleInterface):
         self._armStart = None      # time the arming sequence began, None = not arming
         self._armSent = False
         self._isRov = False
+        self._reportActuator = True
 
     # ---- called from the GUI thread ----
     def setTelemetryCallback(self, callback):
@@ -75,7 +76,8 @@ class PymavlinkVehicle(VehicleInterface):
         main, sub = Px4Modes.MODES[mode]
         self._command(M.MAV_CMD_DO_SET_MODE, M.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, main, sub)
 
-    def setActuator(self, index, value):
+    def setActuator(self, index, value, report=True):
+        self._reportActuator = report
         # Six outputs per command; NaN tells PX4 to leave that output alone.
         params = [math.nan] * 6
         params[index - 1] = clamp(value)
@@ -181,6 +183,8 @@ class PymavlinkVehicle(VehicleInterface):
         elif kind == "SYS_STATUS":
             volts = 0.0 if m.voltage_battery == 65535 else m.voltage_battery / 1000
             self._telemetry = replace(self._telemetry, voltage=volts, battery=m.battery_remaining)
+        elif kind == "NAMED_VALUE_FLOAT" and m.name.upper() == "PH":
+            self._telemetry = replace(self._telemetry, ph=m.value)
         elif kind == "STATUSTEXT":
             self._onMessage(m.text)
         elif kind == "AUTOPILOT_VERSION":
@@ -217,6 +221,8 @@ class PymavlinkVehicle(VehicleInterface):
         if m.command == M.MAV_CMD_COMPONENT_ARM_DISARM:
             self._armStart = None        # answered: back to the sticks at once
         if m.command in (M.MAV_CMD_SET_MESSAGE_INTERVAL, M.MAV_CMD_REQUEST_MESSAGE) and m.result == M.MAV_RESULT_ACCEPTED:
+            return
+        if m.command == M.MAV_CMD_DO_SET_ACTUATOR and m.result == M.MAV_RESULT_ACCEPTED and not self._reportActuator:
             return
         command = M.enums["MAV_CMD"].get(m.command)
         result = M.enums["MAV_RESULT"].get(m.result)

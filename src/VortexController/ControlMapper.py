@@ -1,6 +1,9 @@
 """Turns raw controller state into vehicle motion and button actions."""
 from VortexController.names import MOTIONS
 
+# SDL gives down as positive and the triggers as 0 to 1. Here up, right and RT are positive, LT is negative.
+SIGNS = {"LEFT_X": 1, "LEFT_Y": -1, "RIGHT_X": 1, "RIGHT_Y": -1, "RT": 1, "LT": -1}
+
 
 def shape(value, deadzone, expo):
     """Deadzone then expo. Output still reaches exactly -1 and 1."""
@@ -18,18 +21,16 @@ class ControlMapper:
         self._previous = frozenset()
 
     def motion(self, state):
-        """dict of surge, sway, heave, yaw. All zero without a controller."""
+        """dict of surge, sway, heave, yaw, servo. All zero without a controller."""
         out = dict.fromkeys(MOTIONS, 0.0)
-        if not state.connected:
-            return out
-        for name in MOTIONS:
-            binding = self.controls.axes[name]
-            value = shape(state.axes.get(binding["axis"], 0.0), self.controls.deadzone, self.controls.expo)
-            out[name] = value * self.controls.gain * (-1 if binding["invert"] else 1)
-        return out
+        if state.connected:
+            for axis, motion in self.controls.axes.items():
+                if motion:                       # two axes may drive one motion, like RT and LT for the servo
+                    out[motion] += SIGNS[axis] * shape(state.axes.get(axis, 0.0), self.controls.deadzone, self.controls.expo)
+        return {motion: max(-1.0, min(1.0, value)) * self.controls.gain for motion, value in out.items()}
 
     def pressedActions(self, state):
         """Actions whose button went down since the last call (one per press)."""
         fresh = state.buttons - self._previous
         self._previous = state.buttons
-        return [action for action, button in self.controls.buttons.items() if button in fresh]
+        return [action for button, action in self.controls.buttons.items() if action and button in fresh]

@@ -2,11 +2,12 @@
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
 
 from VortexController.ControlMapper import ControlMapper
+from VortexController.names import MOTIONS
 
 
 class PyqtController(QObject):
     stateChanged = pyqtSignal(object)      # ControllerState, every poll
-    motionChanged = pyqtSignal(dict)       # surge, sway, heave, yaw
+    motionChanged = pyqtSignal(dict)       # surge, sway, heave, yaw, servo
     actionPressed = pyqtSignal(str)
     connectionChanged = pyqtSignal(bool, str)
 
@@ -41,4 +42,4 @@ class PyqtController(QObject):
             for action in actions:
                 self.actionPressed.emit(action)
         else:
-            self.motionChanged.emit(dict.fromkeys(self.mapper.controls.axes, 0.0))
+            self.motionChanged.emit(dict.fromkeys(MOTIONS, 0.0))

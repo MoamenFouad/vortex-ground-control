@@ -60,6 +60,7 @@ class FakeVehicle:
                                         (M.MAV_MODE_FLAG_SAFETY_ARMED if self.armed else 0),
                                         Px4Modes.encode(self.mode), M.MAV_STATE_ACTIVE)
                 link.mav.sys_status_send(0, 0, 0, 0, 15800, -1, 87, 0, 0, 0, 0, 0, 0)
+                link.mav.named_value_float_send(ms, b"PH", 7.2)
             tick += 1
         link.close()
 

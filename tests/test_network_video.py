@@ -1,4 +1,4 @@
-"""Eight real H.264 streams over the network, all in the window at once. Needs ffmpeg."""
+"""Eight real H.264 streams over the network at once. Needs ffmpeg."""
 import shutil
 import socket
 import subprocess
@@ -32,13 +32,15 @@ def test_eight_h264_streams(app, pad, port, tmp_path, waitFor):
                         sources=[f"udp://127.0.0.1:{p}?timeout=2000000" for p in ports]))
     window = VortexMainWindow(store, pad, PymavlinkVehicle)
     window.show()
-    window.cameraButton.click()
     views = window.views
     try:
-        assert waitFor(lambda: all(v.framesShown > 25 for v in views), 40)
-        before, start = [v.framesShown for v in views], time.monotonic()
-        waitFor(lambda: False, 5)
-        rates = [(v.framesShown - b) / (time.monotonic() - start) for v, b in zip(views, before)]
+        rates = []
+        for button, page in ((window.cameraButton, views[4:]), (window.homeButton, views[:4])):
+            button.click()                             # all eight are received, the open page is drawn
+            assert waitFor(lambda: all(v.framesShown > 25 for v in page), 40)
+            before, start = [v.framesShown for v in page], time.monotonic()
+            waitFor(lambda: False, 5)
+            rates += [(v.framesShown - b) / (time.monotonic() - start) for v, b in zip(page, before)]
         print(f"\nnetwork view fps {min(rates):.1f} to {max(rates):.1f}")
         assert min(rates) > 15
         senders[0].kill()                              # one camera dies, the rest continue

@@ -2,7 +2,7 @@
 
 Source text:  0            webcam number
               rtsp://...   network stream, or a path to a video file
-              gst:PIPELINE GStreamer pipeline ending in appsink (OpenCV built with GStreamer)
+              PIPELINE     GStreamer pipeline ending in appsink (OpenCV built with GStreamer)
               test:1       generated picture, no camera needed
 """
 import threading
@@ -70,8 +70,8 @@ class OpenCvCamera(CameraInterface):
     def _open(self):
         if self.source.isdigit():
             return cv2.VideoCapture(int(self.source))
-        if self.source.startswith("gst:"):
-            return cv2.VideoCapture(self.source[4:], cv2.CAP_GSTREAMER)
+        if self.source.startswith("gst:") or " ! " in self.source:
+            return cv2.VideoCapture(self.source.removeprefix("gst:"), cv2.CAP_GSTREAMER)
         return cv2.VideoCapture(self.source)
 
     def _runTestPicture(self):

@@ -29,34 +29,35 @@ def step(n,c,s):
 ports=[freePort() for _ in range(8)]; snd=[sender(p) for p in ports]
 if os.path.exists("g.json"): os.remove("g.json")
 st=SettingsStore("g.json"); st.save(Settings(sources=[f"udp://127.0.0.1:{p}?timeout=2000000" for p in ports]))
-pad=FakePad(); w=VortexMainWindow(st,pad,PymavlinkVehicle); w.show(); w.cameraButton.click(); msgs=[]
+pad=FakePad(); w=VortexMainWindow(st,pad,PymavlinkVehicle); w.show(); msgs=[]
 w.pyqtVehicle.messageReceived.connect(msgs.append)
 last=[None]; w.pyqtVehicle.telemetryChanged.connect(lambda t:last.__setitem__(0,t)); T=lambda:last[0]
 def press(b): pad.set([b]); pad.state.name="Simulated pad"; wait(lambda:False,.1); pad.set(); pad.state.name="Simulated pad"
-step("8 network streams live",lambda:all(v.framesShown>20 for v in w.views),40)
+step("Cameras 1 to 4 live",lambda:all(v.framesShown>20 for v in w.views[:4]),40); w.cameraButton.click(); step("Cameras 5 to 8 live",lambda:all(v.framesShown>20 for v in w.views[4:]),40); w.homeButton.click()
 p=px4()   # GUI already open
 try:
     step("PX4 started after the GUI: connects",lambda:T().connected,40)
     wait(lambda:False,10); pad.set()
-    w.modeButtons["STABILIZED"].click(); step("Stabilize button confirmed",lambda:T().mode=="STABILIZED",5); wait(lambda:False,1)
-    press("START"); step("START arms in Stabilized with centred sticks",lambda:T().armed,5)
-    press("BACK"); step("BACK disarms",lambda:not T().armed,5)
+    press("BACK"); step("Stabilize button confirmed",lambda:T().mode=="STABILIZED",5); wait(lambda:False,1)
+    press("DPAD_UP"); step("D-pad up arms in Stabilized with centred sticks",lambda:T().armed,5)
+    press("DPAD_DOWN"); step("D-pad down disarms",lambda:not T().armed,5)
     wait(lambda:False,2)
     w.modeButtons["MANUAL"].click(); step("Manual button confirmed",lambda:T().mode=="MANUAL",5)
-    wait(lambda:False,1); press("START"); step("START arms in Manual",lambda:T().armed,5); press("BACK"); step("disarm",lambda:not T().armed,8)
+    wait(lambda:False,1); press("DPAD_UP"); step("D-pad up arms in Manual",lambda:T().armed,5); press("DPAD_DOWN"); step("disarm",lambda:not T().armed,8)
     wait(lambda:False,2)
     press("RB"); step("RB: AltitudeHold",lambda:T().mode=="ALTITUDE",5)
     n=len(msgs); press("A"); step("Gripper command accepted by PX4",lambda:any("set actuator: accepted" in m for m in msgs[n:]),4)
-    press("START"); step("armed",lambda:T().armed,5); d=T().depth
-    pad.set(TRIGGERS=1.0); pad.state.name="Simulated pad"; step("right trigger climbs",lambda:T().depth<d-1.5,15)
+    press("DPAD_UP"); step("armed",lambda:T().armed,5); d=T().depth
+    n=len(msgs); pad.set(RT=1.0); pad.state.name="Simulated pad"; step("Servo command not refused",lambda:w._gauges["servo"][0]==100,2); wait(lambda:False,1); step("no servo error from PX4",lambda:not any("actuator" in m for m in msgs[n:]),1)
+    pad.set(LEFT_Y=-1.0); pad.state.name="Simulated pad"; step("left stick up climbs",lambda:T().depth<d-1.5,15)
     gaps=[];l=[time.monotonic()]
     def tick():
         t=time.monotonic(); gaps.append(t-l[0]); l[0]=t
     q=QTimer(interval=5,timeout=tick); q.start()
-    f=[v.framesShown for v in w.views]; s=time.monotonic()
-    pad.set(LEFT_Y=-.7,RIGHT_X=.5); pad.state.name="Simulated pad"
-    step("left stick pitches forward",lambda:T().pitch<-3,5); wait(lambda:False,6); q.stop()
-    e=time.monotonic()-s; r=[(v.framesShown-a)/e for v,a in zip(w.views,f)]
+    f=[v.framesShown for v in w.views[:4]]; s=time.monotonic()
+    pad.set(RIGHT_Y=-.7,LEFT_X=.5); pad.state.name="Simulated pad"
+    step("right stick pitches forward",lambda:T().pitch<-3,5); wait(lambda:False,6); q.stop()
+    e=time.monotonic()-s; r=[(v.framesShown-a)/e for v,a in zip(w.views[:4],f)]
     print(f"fps {min(r):.1f}-{max(r):.1f}, longest gap {max(gaps)*1000:.0f} ms, telemetry {T().messages_per_second:.0f}/s")
     w.homeButton.click(); wait(lambda:False,1); w.grab().save("px4_gui.png")
     pad.state=type(pad.state)(); step("controller unplugged: levels out",lambda:abs(T().pitch)<2,6)

@@ -15,6 +15,7 @@ class Telemetry:
     speed: float = 0.0         # m/s
     voltage: float = 0.0
     battery: int = -1          # percent, -1 = unknown
+    ph: float = -1.0           # from the water sensor, -1 = no sensor
     messages_per_second: float = 0.0
 
 
@@ -44,5 +45,5 @@ class VehicleInterface(ABC):
     def setMode(self, mode: str) -> None: ...
 
     @abstractmethod
-    def setActuator(self, index: int, value: float) -> None:
-        """Onboard tool output, index 1..6, value -1..1."""
+    def setActuator(self, index: int, value: float, report: bool = True) -> None:
+        """Onboard tool output, index 1..6, value -1..1. report=False: no text when it is accepted."""

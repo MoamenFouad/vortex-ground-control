@@ -1,43 +1,41 @@
 """User settings as one readable JSON file, saved safely and checked on load."""
-import copy
 import json
 import os
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from VortexController.names import ACTIONS, AXIS_NAMES, BUTTON_NAMES, MOTIONS, TOOL_NAMES
+from VortexController.names import ACTIONS, AXIS_NAMES, BUTTON_NAMES, MOTIONS, OUTPUT_NAMES
 
 CAMERAS = 8
-DEFAULT_PATH = Path.home() / ".vortex_ground_control" / "vortex_ui.json"
-AXES = {"surge": {"axis": "LEFT_Y", "invert": True}, "sway": {"axis": "LEFT_X", "invert": False},
-        "heave": {"axis": "TRIGGERS", "invert": False}, "yaw": {"axis": "RIGHT_X", "invert": False}}
-BUTTONS = {"arm": "START", "disarm": "BACK", "mode_manual": "", "mode_stabilized": "", "mode_altitude": "RB",
-           "gain_up": "DPAD_UP", "gain_down": "DPAD_DOWN", "tool_1": "X", "tool_2": "A", "tool_3": "B",
-           "tool_4": "Y", "tool_5": "DPAD_LEFT", "tool_6": "DPAD_RIGHT", "tool_7": "LB"}
+DEFAULT_PATH = Path.home() / ".vortex_ground_control" / "station.json"
+# The team's VortexUI defaults. Arm, disarm and manual are on the D-pad, which the team leaves free.
+AXES = {"RIGHT_Y": "surge", "RIGHT_X": "sway", "LEFT_Y": "heave", "LEFT_X": "yaw", "RT": "servo", "LT": "servo"}
+BUTTONS = {"A": "tool_2", "B": "tool_3", "X": "tool_1", "Y": "tool_5", "LB": "tool_4", "RB": "mode_altitude",
+           "BACK": "mode_stabilized", "START": "gain", "L3": "camera_switch", "R3": "",
+           "DPAD_UP": "arm", "DPAD_DOWN": "disarm", "DPAD_LEFT": "mode_manual", "DPAD_RIGHT": ""}
 
 
 @dataclass
 class Controls:
-    axes: dict = field(default_factory=lambda: copy.deepcopy(AXES))
-    buttons: dict = field(default_factory=lambda: dict(BUTTONS))   # "" = not used
+    axes: dict = field(default_factory=lambda: dict(AXES))         # stick or trigger -> motion, "" = not used
+    buttons: dict = field(default_factory=lambda: dict(BUTTONS))   # button -> action, "" = not used
     deadzone: float = 0.1
     expo: float = 0.3
-    gain: float = 0.5
+    gain: float = 1.0
 
 
 @dataclass
 class Settings:
     address: str = "udpin:0.0.0.0:14550"
     sources: list = field(default_factory=lambda: [f"test:{i}" for i in range(1, CAMERAS + 1)])   # "" = none
-    locations: list = field(default_factory=lambda: list(range(1, CAMERAS + 1)))   # camera shown there, 0 = none
+    locations: list = field(default_factory=lambda: list(range(1, CAMERAS + 1)))   # place each camera is shown in, 0 = hidden
     controls: Controls = field(default_factory=Controls)
-    # PX4 actuator output of each tool, 1 to 6, 0 = not connected. Placeholders until the real wiring is known.
-    outputs: list = field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 0])
+    # PX4 actuator output of each tool and the servo, 1 to 6, 0 = not connected. Placeholders until the real wiring is known.
+    outputs: list = field(default_factory=lambda: [1, 2, 3, 4, 5, 6])
 
-    def sourceAt(self, location):
-        """Source text for a location on the camera page, "" when nothing is shown there."""
-        camera = self.locations[location]
-        return self.sources[camera - 1] if camera else ""
+    def sourceAt(self, place):
+        """Source text of the camera shown in a place (1 to 8), "" when nothing is shown there."""
+        return self.sources[self.locations.index(place)] if place in self.locations else ""
 
     def validate(self):
         """Raise ValueError with a readable reason if something cannot be used."""
@@ -48,17 +46,16 @@ class Settings:
             raise ValueError(f"{CAMERAS} camera sources are needed")
         if len(self.locations) != CAMERAS or not all(type(v) is int and 0 <= v <= CAMERAS for v in self.locations):
             raise ValueError("Unknown camera location")
-        if set(c.axes) != set(MOTIONS) or any(b["axis"] not in AXIS_NAMES for b in c.axes.values()):
-            raise ValueError("Unknown stick axis")
-        if set(c.buttons) != set(ACTIONS) or any(b and b not in BUTTON_NAMES for b in c.buttons.values()):
-            raise ValueError("Unknown button")
-        used = [b for b in c.buttons.values() if b]
-        double = {b for b in used if used.count(b) > 1}
+        double = {v for v in self.locations if v and self.locations.count(v) > 1}
         if double:
-            raise ValueError(f"Button used twice: {', '.join(sorted(double))}")
+            raise ValueError(f"Two cameras are in the place Camera{min(double)}")
+        if set(c.axes) != set(AXIS_NAMES) or any(m and m not in MOTIONS for m in c.axes.values()):
+            raise ValueError("Unknown stick or trigger")
+        if set(c.buttons) != set(BUTTON_NAMES) or any(a and a not in ACTIONS for a in c.buttons.values()):
+            raise ValueError("Unknown button")
         if not (0 <= c.deadzone < 0.9 and 0 <= c.expo <= 1 and 0 < c.gain <= 1):
             raise ValueError("Deadzone, expo or gain out of range")
-        if len(self.outputs) != len(TOOL_NAMES) or not all(type(v) is int and 0 <= v <= 6 for v in self.outputs):
+        if len(self.outputs) != len(OUTPUT_NAMES) or not all(type(v) is int and 0 <= v <= 6 for v in self.outputs):
             raise ValueError("Tool outputs must be 0 to 6")
         wired = [v for v in self.outputs if v]
         if len(set(wired)) != len(wired):

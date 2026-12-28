@@ -18,7 +18,8 @@ from pygame._sdl2 import controller as sdl
 from VortexInterfaces.ControllerInterface import ControllerInterface, ControllerState
 
 AXES = {"LEFT_X": pygame.CONTROLLER_AXIS_LEFTX, "LEFT_Y": pygame.CONTROLLER_AXIS_LEFTY,
-        "RIGHT_X": pygame.CONTROLLER_AXIS_RIGHTX, "RIGHT_Y": pygame.CONTROLLER_AXIS_RIGHTY}
+        "RIGHT_X": pygame.CONTROLLER_AXIS_RIGHTX, "RIGHT_Y": pygame.CONTROLLER_AXIS_RIGHTY,
+        "LT": pygame.CONTROLLER_AXIS_TRIGGERLEFT, "RT": pygame.CONTROLLER_AXIS_TRIGGERRIGHT}
 BUTTONS = {"A": pygame.CONTROLLER_BUTTON_A, "B": pygame.CONTROLLER_BUTTON_B,
            "X": pygame.CONTROLLER_BUTTON_X, "Y": pygame.CONTROLLER_BUTTON_Y,
            "LB": pygame.CONTROLLER_BUTTON_LEFTSHOULDER, "RB": pygame.CONTROLLER_BUTTON_RIGHTSHOULDER,
@@ -47,9 +48,6 @@ class XboxController(ControllerInterface):
             if self._pad is None and not self._findPad():
                 return ControllerState()
             axes = {name: max(-1.0, self._pad.get_axis(i) / 32767) for name, i in AXES.items()}
-            left = self._pad.get_axis(pygame.CONTROLLER_AXIS_TRIGGERLEFT) / 32767
-            right = self._pad.get_axis(pygame.CONTROLLER_AXIS_TRIGGERRIGHT) / 32767
-            axes["TRIGGERS"] = right - left
             pressed = frozenset(n for n, i in BUTTONS.items() if self._pad.get_button(i))
             return ControllerState(True, self._pad.name, axes, pressed)
         except pygame.error:

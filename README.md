@@ -6,7 +6,7 @@ Modular ground control GUI for an ROV: Xbox controller, up to 8 camera views, on
 
 *Real PX4 SITL v1.16.0 and 8 H.264 test streams. The controller is simulated.*
 
-The interface is designed in Qt Designer and exported to Python, in the look of the team's VortexUI.
+The interface is designed in Qt Designer and exported to Python, following the final VortexUI from the team's videos (Controller 14 and Camera Implementation 1).
 
 ## Design first, then export
 
@@ -22,14 +22,16 @@ form.ui, resources.qrc  --(python tools/export_ui.py)-->  UI_MainWindow.py, reso
 - **Never edit `UI_MainWindow.py` or `resources_rc.py` by hand.** The next export overwrites them.
 - **Use the export tool, not `pyuic5` alone.** Qt Designer 6 saves some names that `pyuic5` exports as Python that does not run. The tool converts them.
 - **Do not rename objects** (objectName), `VortexStation.py` finds them by name. For a new button, add its action there.
-- Camera pictures and the two dials are drawn in `widgets.py`, so Designer shows them as plain areas.
+- Camera pictures are drawn in `widgets.py`, so Designer shows them as empty areas. The dials are styled frames, as in the videos.
 - A test fails when `form.ui` was changed but not exported.
 
 | Page | |
 |---|---|
-| Home | main camera, telemetry, modes, arm, thrust dials, tools |
-| Camera | 8 locations. Double-click one to show it on Home |
-| Settings | controller buttons, camera sources and locations, general |
+| Home | Cameras 1 to 4. Double-click one to make it big |
+| Camera | Cameras 5 to 8, with the same side panel |
+| Settings | controller, cameras, general |
+
+Side panel: three dials (four thrusters, up and down, servo) with the direction inside, the tools, AltitudeHold and Stabilize, and Gain, PH, Heading, Depth. The dials show what the sticks ask for, not measured thrust. An orange border means on.
 
 ![Camera page](docs/camera_page.png)
 ![Controller settings](docs/controller_settings.png)
@@ -39,15 +41,15 @@ form.ui, resources.qrc  --(python tools/export_ui.py)-->  UI_MainWindow.py, reso
 | Ticket item | State | Checked with |
 |---|---|---|
 | Xbox controller manual control | Done | tried by hand with a real Xbox controller (22 Dec 2026, by Moamen) on the earlier version of the GUI, **to repeat on this one**. The automatic PX4 SITL flights used a simulated controller |
-| Up to 8 camera streams | Done, **physical cameras not tested yet** | 8 H.264 network streams (640x360, 25 fps) shown at 25 fps each; one stopped and restarted without touching the others. Also 8 generated 720p sources at 28 fps |
-| Settings page | Done | save, reload, broken file, double use of a button or output |
+| Up to 8 camera streams | Done, **physical cameras not tested yet** | 8 H.264 network streams (640x360, 25 fps) received at once, the 4 on the open page shown at 25 fps each; one stopped and restarted without touching the others. Also 8 generated 720p sources at 29 fps |
+| Settings page | Done | save, reload, broken file, two cameras in one place, two tools on one output |
 | PyMAVLink with PX4 SITL | Done | real PX4 SITL v1.16.0 with this GUI (`tests/px4_gui_check.py`). [First report](docs/px4_check_report.md), made with the earlier GUI |
-| Real-time telemetry | Done | real PX4 SITL, 298 messages/s |
-| Responsive under load | Done | flying PX4 SITL + 8 network streams: longest GUI pause 23 ms on 2 CPU cores |
+| Real-time telemetry | Done | real PX4 SITL, 304 messages/s |
+| Responsive under load | Done | flying PX4 SITL + 8 network streams: longest GUI pause 17 ms on 2 CPU cores |
 | Clean, modular code | Done | one package per part, interfaces between them |
 | Setup and usage docs | Done | this file |
 
-45 automatic tests pass (`pytest`). The network video test needs ffmpeg.
+52 automatic tests pass (`pytest`). The network video test needs ffmpeg.
 
 ## Setup
 
@@ -92,20 +94,24 @@ If PX4 ignores the sticks, check that `COM_RC_IN_MODE` is 1 (PX4 SITL sets this 
 
 Tools use `MAV_CMD_DO_SET_ACTUATOR`. In QGroundControl, Actuators page, give the output the function *Peripheral via Actuator Set 1* to *6*. The same number goes in Settings, General settings.
 
-The tool names come from the team's VortexUI. **The output numbers 1 to 6 are placeholders** until the real wiring is known. PX4 has 6 of these outputs and there are 7 tools, so FluidSuction starts as None.
+The tool names come from the team's VortexUI. **The output numbers 1 to 6 are placeholders** until the real wiring is known. A tool switches on with one press and off with the next. In the videos it is on only while the button is held.
+
+**PH** shows `--` until something sends it. The GUI reads a MAVLink `NAMED_VALUE_FLOAT` called `PH`, for example from the companion computer.
 
 ## Default controls
 
 | Control | Action | Control | Action |
 |---|---|---|---|
-| Left stick | Forward, back, left, right | A | RightGripper |
-| Right stick X | Turn | B | LeftGripper |
-| RT / LT | Up / down | X | Led |
-| Menu / View | Arm / disarm | Y | LiftBag |
-| D-pad up / down | Gain | LB | FluidSuction |
-| D-pad left / right | Rotating Gripper / SampleTool | RB | AltitudeHold |
+| Right stick up / down | Surge | A | RightGripper |
+| Right stick left / right | Sway | B | LeftGripper |
+| Left stick up / down | Heave | X | Led |
+| Left stick left / right | Yaw | Y | FloatingDebris |
+| RT / LT | Servo | LB | FluidSuction |
+| Menu | Gain 25, 50, 75, 100 | RB | AltitudeHold |
+| Left stick press | CameraSwitch | View | Stabilize |
+| D-pad up / down | **Arm / Disarm** | D-pad left | Manual |
 
-Everything can be changed in Settings, Controller. Press a button there to find its row. The vehicle ignores the controller while that page is open.
+These are the team's defaults. Arm, Disarm and Manual are added on the D-pad, which the team leaves free: PX4 needs them. Everything can be changed in Settings, Controller, the sticks and triggers too. Press a button there to find its row. The vehicle ignores the controller while that page is open. **Gain starts at 100. Lower it in General settings before a first test.**
 
 ## Camera sources
 
@@ -113,10 +119,10 @@ Everything can be changed in Settings, Controller. Press a button there to find 
 |---|---|
 | `0` | webcam number |
 | `rtsp://...` or a file path | network stream or video file |
-| `gst:PIPELINE ! appsink` | GStreamer into OpenCV. Needs an OpenCV built with GStreamer, the pip version is not |
+| `PIPELINE ! appsink` | GStreamer into OpenCV. Needs an OpenCV built with GStreamer, the pip version is not |
 | `test:1` | generated picture |
 
-**Source** says what a camera is, **Location** says which camera is shown in that place. One camera can be in several places; it is opened only once.
+**Source** says what a camera is, **Location** says where it is shown: Camera1 to Camera4 are on Home, Camera5 to Camera8 on the Camera page.
 
 ## Structure
 
@@ -153,7 +159,8 @@ tests/
 
 ## Not done yet
 
-- **PWM or not:** the team's videos seem to send PWM values to the pilot. This GUI sends MAVLink MANUAL_CONTROL to PX4. To confirm with the team.
+- **PWM or not:** the team's videos turn the sticks into PWM (1100 to 1900) and only print it, the vehicle side is not in the videos. This GUI sends MAVLink MANUAL_CONTROL to PX4. To confirm with the team.
+- PH has only been tested with the MAVLink stand-in, the servo and tools only on simulators.
 - Test with physical cameras (see Status).
 - Test on an underwater vehicle. The SITL runs used a quadcopter.
 - Depth is `LOCAL_POSITION_NED.z`. On the real ROV it should come from the pressure sensor.
