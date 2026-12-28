@@ -172,4 +172,5 @@ tests/
 - PX4: [simulation](https://docs.px4.io/main/en/simulation/), [manual control](https://docs.px4.io/main/en/config/manual_control.html), [generic actuators](https://docs.px4.io/v1.16/en/payloads/generic_actuator_control.html), [MANUAL_CONTROL handling in v1.16.0](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/src/modules/mavlink/mavlink_receiver.cpp)
 - MAVLink: [manual control protocol](https://mavlink.io/en/services/manual_control.html)
 - Icons: [Feather](https://feathericons.com) (MIT), colours: [Dracula](https://draculatheme.com). The controller picture is our own drawing.
+- [Notes on the 16 videos](docs/BRAIN_DUMP_NOTES.md)
 - Team playlist: [Software Brain Dump for MATE](https://www.youtube.com/playlist?list=PL0doULSqXxV7snG3qS92mKIuGyIPi4okX)
